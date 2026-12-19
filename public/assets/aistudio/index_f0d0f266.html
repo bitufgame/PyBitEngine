@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131c">
+  <meta name="description" content="Guida completa a PyBitEngine: tutorial progressivo e riferimento ricercabile di API NORMAL, MAX e Batch.">
+  <title>PyBitEngine · Documentazione</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="api-data.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#inizio" aria-label="PyBitEngine documentazione">
+        <span class="brand-mark">P<span>·</span></span>
+        <span><b>PyBitEngine</b><small>DOCUMENTAZIONE</small></span>
+      </a>
+      <button class="mobile-close" id="closeSidebar" aria-label="Chiudi menu">×</button>
+      <div class="side-label">IMPARA · IN ORDINE</div>
+      <nav id="lessonNav" class="lesson-nav" aria-label="Percorso tutorial"></nav>
+      <div class="side-label api-label">RIFERIMENTO API</div>
+      <button class="side-api" data-page="api">Tutte le funzioni <span id="apiCount"></span></button>
+      <nav id="categoryNav" class="category-nav" aria-label="Categorie API"></nav>
+      <div class="sidebar-bottom">
+        <a href="MPL-2.0.txt" target="_blank" rel="noreferrer">Licenza MPL 2.0 ↗</a>
+        <span>Windows · C nativo · DirectX 12</span>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <button id="menuButton" class="menu-button" aria-label="Apri menu">☰</button>
+        <div class="crumb"><span>PyBitEngine</span><i>/</i><b id="crumbPage">Percorso guidato</b></div>
+        <div class="search-wrap">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="searchInput" type="search" placeholder="Cerca per comando o obiettivo…" autocomplete="off" aria-label="Cerca nella documentazione">
+          <kbd>⌘ K</kbd>
+          <button id="clearSearch" class="clear-search" aria-label="Pulisci ricerca">×</button>
+        </div>
+        <a class="top-license" href="MPL-2.0.txt" target="_blank" rel="noreferrer">MPL 2.0</a>
+      </header>
+
+      <main id="content" tabindex="-1">
+        <section id="homeView" class="view"></section>
+        <section id="tutorialView" class="view hidden"></section>
+        <section id="apiView" class="view hidden"></section>
+      </main>
+      <footer class="footer"><span>PyBitEngine · guida in italiano</span><span>API lette dai moduli Python pubblici</span></footer>
+    </div>
+  </div>
+  <div class="scrim" id="scrim"></div>
+</body>
+</html>

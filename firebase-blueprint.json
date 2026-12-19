@@ -1,0 +1,56 @@
+{
+  "entities": {
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Private per-user learning progression and Modalità Libera (unlockAll) preference for the PyBitEngine Academy documentation.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Authenticated Firebase user UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "completedLessons": {
+          "type": "array",
+          "description": "Sorted list of completed tutorial lesson indices (integers 0..20, max 21 entries)."
+        },
+        "completedGames": {
+          "type": "array",
+          "description": "List of completed progressive game project IDs (enum values: game-easy-stars, game-medium-labyrinth, game-hard-shadows; max 3 entries)."
+        },
+        "unlockAll": {
+          "type": "boolean",
+          "description": "Whether Modalità Libera (Sblocca tutto) is currently active for the user."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp recorded on initial creation (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated on every progress save."
+        }
+      },
+      "required": [
+        "uid",
+        "completedLessons",
+        "completedGames",
+        "unlockAll",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/userProgress/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProgress"
+      },
+      "description": "Owner-only document storing a signed-in user's completed tutorial lessons, completed game projects, and unlockAll preference. Contains zero PII."
+    }
+  }
+}
