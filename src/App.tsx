@@ -20,6 +20,7 @@ import {
   setUnlockAll,
   toggleUnlockAll,
 } from './utils/progressionUnlock';
+import { formatGoogleSignInError } from './utils/authError';
 import {
   loadCloudProgress,
   saveCloudProgress,
@@ -362,11 +363,12 @@ export default function App() {
     try {
       await signInWithGoogle();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (msg.includes('popup-closed-by-user') || msg.includes('cancelled-popup-request')) {
-        return;
+      console.error('Google Sign-In error:', err);
+      const hostname = typeof window !== 'undefined' ? window.location.hostname : undefined;
+      const friendly = formatGoogleSignInError(err, hostname);
+      if (friendly) {
+        setSyncError(friendly);
       }
-      setSyncError('Accesso con Google annullato o bloccato dal browser. Riprova consentendo il popup.');
     }
   };
 

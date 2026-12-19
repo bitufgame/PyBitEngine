@@ -319,7 +319,7 @@ export function ProgressModal({
                 </div>
 
                 {syncError && (
-                  <p className="rounded-md border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                  <p className="break-words rounded-md border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-200">
                     {syncError}
                   </p>
                 )}
@@ -354,7 +354,7 @@ export function ProgressModal({
                   per sincronizzarli gratuitamente tra dispositivi diversi.
                 </p>
                 {syncError && (
-                  <p className="rounded-md border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                  <p className="break-words rounded-md border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-200">
                     {syncError}
                   </p>
                 )}
