@@ -363,10 +363,10 @@ export default function App() {
     try {
       await signInWithGoogle();
     } catch (err) {
-      console.error('Google Sign-In error:', err);
       const hostname = typeof window !== 'undefined' ? window.location.hostname : undefined;
       const friendly = formatGoogleSignInError(err, hostname);
       if (friendly) {
+        console.warn('Google Sign-In failed:', err);
         setSyncError(friendly);
       }
     }
