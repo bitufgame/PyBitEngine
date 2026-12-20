@@ -22,6 +22,23 @@ import {
 } from './utils/progressionUnlock';
 import { formatGoogleSignInError } from './utils/authError';
 import {
+  ThemeMode,
+  applyThemeToDocument,
+  loadStoredTheme,
+  saveStoredTheme,
+  toggleThemeMode,
+} from './utils/theme';
+import {
+  AccountPerksState,
+  EMPTY_ACCOUNT_PERKS,
+  loadLocalAccountPerks,
+  mergeAccountPerks,
+  recordQuizSession,
+  saveLocalAccountPerks,
+  toggleApiBookmark,
+  updateStudyNote,
+} from './utils/accountPerks';
+import {
   loadCloudProgress,
   saveCloudProgress,
   signInWithGoogle,
@@ -34,6 +51,7 @@ import { RoadmapView } from './components/RoadmapView';
 import { ModuleExplorer } from './components/ModuleExplorer';
 import { GuidesView } from './components/GuidesView';
 import { TutorialView } from './components/TutorialView';
+import { AccountPerksView } from './components/AccountPerksView';
 import { LicenseView } from './components/LicenseView';
 import { SearchOverlay } from './components/SearchOverlay';
 import {
@@ -102,6 +120,9 @@ export default function App() {
   const [searchInitialQuery, setSearchInitialQuery] = useState<string>('');
   const [progressModalOpen, setProgressModalOpen] = useState<boolean>(false);
 
+  const [theme, setTheme] = useState<ThemeMode>(() => loadStoredTheme());
+  const [accountPerks, setAccountPerks] = useState<AccountPerksState>(EMPTY_ACCOUNT_PERKS);
+
   // Firebase Auth & Firestore Cloud Sync state
   const [authReady, setAuthReady] = useState<boolean>(false);
   const [cloudUser, setCloudUser] = useState<CloudUserSummary | null>(null);
@@ -111,16 +132,39 @@ export default function App() {
 
   const applyingFromHashRef = useRef<boolean>(false);
   const progressionRef = useRef<ProgressionState>(progression);
+  const accountPerksRef = useRef<AccountPerksState>(accountPerks);
   const cloudInitializedUidRef = useRef<string | null>(null);
   const cloudDocExistsRef = useRef<boolean>(false);
   const lastSyncedProgressionRef = useRef<ProgressionState | null>(null);
+  const lastSyncedPerksKeyRef = useRef<string>('');
 
   progressionRef.current = progression;
+  accountPerksRef.current = accountPerks;
+
+  const getSyncablePerksKey = (p: AccountPerksState) =>
+    JSON.stringify({
+      b: p.bookmarkedApis,
+      s: p.quizBestScore,
+      c: p.quizSessionsCompleted,
+    });
+
+  // Apply & persist Light / Dark theme mode
+  useEffect(() => {
+    applyThemeToDocument(theme);
+    saveStoredTheme(theme);
+  }, [theme]);
 
   // Persist progression in localStorage immediately on every change
   useEffect(() => {
     saveProgression(progression);
   }, [progression]);
+
+  // Persist signed-in user's Account Perks locally per UID
+  useEffect(() => {
+    if (cloudUser?.uid) {
+      saveLocalAccountPerks(cloudUser.uid, accountPerks);
+    }
+  }, [cloudUser, accountPerks]);
 
   // Listen to Firebase Auth state and perform initial lossless cloud merge on sign-in
   useEffect(() => {
@@ -130,12 +174,14 @@ export default function App() {
       setAuthReady(true);
       if (!user) {
         setCloudUser(null);
+        setAccountPerks(EMPTY_ACCOUNT_PERKS);
         setSyncState('idle');
         setSyncError(null);
         setLastSyncedAt(null);
         cloudInitializedUidRef.current = null;
         cloudDocExistsRef.current = false;
         lastSyncedProgressionRef.current = null;
+        lastSyncedPerksKeyRef.current = '';
         return;
       }
 
@@ -145,6 +191,8 @@ export default function App() {
         email: user.email,
       };
       setCloudUser(summary);
+      const localPerksForUid = loadLocalAccountPerks(user.uid);
+      setAccountPerks(localPerksForUid);
       setSyncError(null);
 
       if (!user.emailVerified) {
@@ -161,21 +209,36 @@ export default function App() {
           cloudDocExistsRef.current = remoteRes.exists;
 
           const localNow = progressionRef.current;
+          const mergedPerks = mergeAccountPerks(localPerksForUid, remoteRes.perks);
+          setAccountPerks(mergedPerks);
+
           if (remoteRes.exists && remoteRes.state) {
             const merged = mergeProgression(localNow, remoteRes.state);
             lastSyncedProgressionRef.current = merged;
+            lastSyncedPerksKeyRef.current = getSyncablePerksKey(mergedPerks);
             cloudInitializedUidRef.current = user.uid;
             if (!areProgressionsEqual(localNow, merged)) {
               setProgression(merged);
             }
-            if (!areProgressionsEqual(remoteRes.state, merged)) {
-              await saveCloudProgress(user.uid, merged, true);
+            const remotePerksKey = remoteRes.perks
+              ? JSON.stringify({
+                  b: remoteRes.perks.bookmarkedApis,
+                  s: remoteRes.perks.quizBestScore,
+                  c: remoteRes.perks.quizSessionsCompleted,
+                })
+              : '';
+            if (
+              !areProgressionsEqual(remoteRes.state, merged) ||
+              remotePerksKey !== lastSyncedPerksKeyRef.current
+            ) {
+              await saveCloudProgress(user.uid, merged, true, mergedPerks);
             }
           } else {
-            await saveCloudProgress(user.uid, localNow, false);
+            await saveCloudProgress(user.uid, localNow, false, mergedPerks);
             if (!active) return;
             cloudDocExistsRef.current = true;
             lastSyncedProgressionRef.current = localNow;
+            lastSyncedPerksKeyRef.current = getSyncablePerksKey(mergedPerks);
             cloudInitializedUidRef.current = user.uid;
           }
           if (!active) return;
@@ -200,27 +263,31 @@ export default function App() {
     };
   }, []);
 
-  // Debounced cloud write (>= 1s) whenever progression changes for a signed-in user
+  // Debounced cloud write (>= 1s) whenever progression or cloud-syncable perks change
   useEffect(() => {
     if (!authReady || !cloudUser) return;
     if (cloudInitializedUidRef.current !== cloudUser.uid) return;
-    if (
-      lastSyncedProgressionRef.current &&
-      areProgressionsEqual(progression, lastSyncedProgressionRef.current)
-    ) {
+    const currentPerksKey = getSyncablePerksKey(accountPerks);
+    const progressionUnchanged =
+      lastSyncedProgressionRef.current !== null &&
+      areProgressionsEqual(progression, lastSyncedProgressionRef.current);
+    const perksUnchanged = currentPerksKey === lastSyncedPerksKeyRef.current;
+    if (progressionUnchanged && perksUnchanged) {
       return;
     }
 
     const uid = cloudUser.uid;
     const snapshot = progression;
+    const perksSnapshot = accountPerks;
     const timer = window.setTimeout(() => {
       setSyncState('syncing');
       setSyncError(null);
       void (async () => {
         try {
-          await saveCloudProgress(uid, snapshot, cloudDocExistsRef.current);
+          await saveCloudProgress(uid, snapshot, cloudDocExistsRef.current, perksSnapshot);
           cloudDocExistsRef.current = true;
           lastSyncedProgressionRef.current = snapshot;
+          lastSyncedPerksKeyRef.current = currentPerksKey;
           setSyncState('saved');
           setLastSyncedAt(new Date());
         } catch (err) {
@@ -236,7 +303,7 @@ export default function App() {
     }, 1000);
 
     return () => window.clearTimeout(timer);
-  }, [authReady, cloudUser, progression]);
+  }, [authReady, cloudUser, progression, accountPerks]);
 
   // Sync URL hash whenever navigation state changes
   useEffect(() => {
@@ -380,6 +447,25 @@ export default function App() {
     }
   };
 
+  const handleToggleTheme = () => {
+    setTheme((prev) => toggleThemeMode(prev));
+  };
+
+  const handleToggleBookmark = (apiName: string) => {
+    if (!cloudUser) return;
+    setAccountPerks((prev) => toggleApiBookmark(prev, apiName));
+  };
+
+  const handleUpdateNote = (noteKey: string, text: string) => {
+    if (!cloudUser) return;
+    setAccountPerks((prev) => updateStudyNote(prev, noteKey, text));
+  };
+
+  const handleRecordQuizSession = (correctCount: number, totalCount: number) => {
+    if (!cloudUser) return;
+    setAccountPerks((prev) => recordQuizSession(prev, correctCount, totalCount));
+  };
+
   const handleSyncNow = async () => {
     if (!cloudUser) return;
     setSyncState('syncing');
@@ -391,13 +477,16 @@ export default function App() {
         remoteRes.exists && remoteRes.state
           ? mergeProgression(progressionRef.current, remoteRes.state)
           : progressionRef.current;
-      await saveCloudProgress(cloudUser.uid, merged, cloudDocExistsRef.current);
+      const mergedPerks = mergeAccountPerks(accountPerksRef.current, remoteRes.perks);
+      await saveCloudProgress(cloudUser.uid, merged, cloudDocExistsRef.current, mergedPerks);
       cloudDocExistsRef.current = true;
       lastSyncedProgressionRef.current = merged;
+      lastSyncedPerksKeyRef.current = getSyncablePerksKey(mergedPerks);
       cloudInitializedUidRef.current = cloudUser.uid;
       if (!areProgressionsEqual(progressionRef.current, merged)) {
         setProgression(merged);
       }
+      setAccountPerks(mergedPerks);
       setSyncState('saved');
       setLastSyncedAt(new Date());
     } catch (err) {
@@ -521,13 +610,17 @@ export default function App() {
 
   const progressMetrics = getOverallProgressMetrics(progression);
 
+  const isCloudSignedIn = Boolean(cloudUser);
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#070b12] text-[#e6edf6]">
+    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#070b12] text-slate-900 dark:text-[#e6edf6]">
       <TopBar
         activeView={activeView}
         unlockAll={progression.unlockAll}
         progressPercent={progressMetrics.percent}
-        isCloudSignedIn={Boolean(cloudUser)}
+        isCloudSignedIn={isCloudSignedIn}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
         onNavigate={handleNavigate}
         onToggleUnlockAll={handleToggleUnlockAll}
         onOpenProgress={() => setProgressModalOpen(true)}
@@ -544,11 +637,13 @@ export default function App() {
             modules={CATALOG.modules}
             allFunctions={CATALOG.functions}
             progression={progression}
+            isCloudSignedIn={isCloudSignedIn}
             onOpenRoadmap={handleOpenRoadmap}
             onExploreModules={handleExploreModules}
             onStartTutorial={handleStartTutorial}
             onOpenGuides={(ch) => handleOpenGuides(ch)}
             onOpenGame={handleOpenGame}
+            onOpenPerks={() => handleNavigate('perks')}
             onToggleUnlockAll={handleToggleUnlockAll}
           />
         )}
@@ -579,6 +674,9 @@ export default function App() {
             modules={CATALOG.modules}
             allFunctions={CATALOG.functions}
             progression={progression}
+            isCloudSignedIn={isCloudSignedIn}
+            bookmarkedApis={accountPerks.bookmarkedApis}
+            studyNotes={accountPerks.studyNotes}
             selectedModuleId={selectedModuleId}
             activeLane={activeLane}
             activeDimension={activeDimension}
@@ -591,6 +689,9 @@ export default function App() {
             onSelectLane={setActiveLane}
             onSelectDimension={setActiveDimension}
             onSelectFunction={(fn) => handleSelectFunction(fn, null)}
+            onToggleBookmark={handleToggleBookmark}
+            onSaveApiNote={(apiName, text) => handleUpdateNote(`api:${apiName}`, text)}
+            onOpenProgress={() => setProgressModalOpen(true)}
             onOpenFunctionByName={(fnName) => handleOpenFunctionByName(fnName)}
             onOpenWorkflow={handleOpenWorkflow}
             onOpenGlossary={() => handleOpenGuides('glossary')}
@@ -622,6 +723,7 @@ export default function App() {
           <GuidesView
             activeChapter={guideChapter}
             progression={progression}
+            isCloudSignedIn={isCloudSignedIn}
             selectedGameId={selectedGameId}
             initialGlossaryQuery={glossaryPrefill}
             selectedWorkflowId={selectedWorkflowId}
@@ -640,6 +742,7 @@ export default function App() {
             onOpenFunctionByName={(fnName) => handleOpenFunctionByName(fnName)}
             onStartTutorial={handleStartTutorial}
             onSearchApi={handleSearchGoal}
+            onOpenProgress={() => setProgressModalOpen(true)}
             onUnlockAll={handleEnableUnlockAll}
           />
         )}
@@ -648,11 +751,14 @@ export default function App() {
           <TutorialView
             activeIndex={lessonIndex}
             progression={progression}
+            isCloudSignedIn={isCloudSignedIn}
+            lessonNote={accountPerks.studyNotes[`lesson:${lessonIndex}`] ?? ''}
             onSelectLesson={(idx) => {
               setLessonIndex(idx);
               scrollTop();
             }}
             onCompleteLesson={handleCompleteLesson}
+            onSaveLessonNote={(idx, text) => handleUpdateNote(`lesson:${idx}`, text)}
             onOpenFunctionByName={(fnName, fromIdx) =>
               handleOpenFunctionByName(fnName, fromIdx)
             }
@@ -660,18 +766,35 @@ export default function App() {
             onOpenGlossary={() => handleOpenGuides('glossary')}
             onOpenGamesHub={() => handleOpenGuides('games')}
             onOpenGame={handleOpenGame}
+            onOpenProgress={() => setProgressModalOpen(true)}
             onUnlockAll={handleEnableUnlockAll}
+          />
+        )}
+
+        {activeView === 'perks' && (
+          <AccountPerksView
+            isCloudSignedIn={isCloudSignedIn}
+            cloudUser={cloudUser}
+            progression={progression}
+            perks={accountPerks}
+            allFunctions={CATALOG.functions}
+            onOpenProgress={() => setProgressModalOpen(true)}
+            onRecordQuizSession={handleRecordQuizSession}
+            onToggleBookmark={handleToggleBookmark}
+            onUpdateNote={handleUpdateNote}
+            onOpenFunctionByName={(fnName) => handleOpenFunctionByName(fnName)}
+            onGoToLesson={handleStartTutorial}
           />
         )}
 
         {activeView === 'license' && <LicenseView />}
       </div>
 
-      <footer className="border-t border-slate-800/80 bg-[#090d14] py-6">
-        <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-3 px-4 text-xs text-slate-400 sm:flex-row sm:items-center sm:px-6">
+      <footer className="border-t border-slate-200/90 dark:border-slate-800/80 bg-white dark:bg-[#090d14] py-6">
+        <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-3 px-4 text-xs text-slate-600 dark:text-slate-400 sm:flex-row sm:items-center sm:px-6">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="font-mono font-semibold text-slate-200">PyBitEngine</span>
-            <span className="text-slate-600">·</span>
+            <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">PyBitEngine</span>
+            <span className="text-slate-400 dark:text-slate-600">·</span>
             <span className="tabular-nums">
               {CATALOG.stats.totalModules} moduli · {CATALOG.stats.totalFunctions.toLocaleString('it-IT')} funzioni ·{' '}
               {TUTORIAL_LESSONS.length} lezioni · {GAME_PROJECTS.length} giochi progressivi
@@ -681,35 +804,35 @@ export default function App() {
             <button
               type="button"
               onClick={() => handleNavigate('tutorial')}
-              className="hover:text-slate-200 transition-colors cursor-pointer"
+              className="hover:text-slate-900 dark:hover:text-slate-200 transition-colors cursor-pointer"
             >
               Tutorial
             </button>
             <button
               type="button"
               onClick={() => handleOpenGuides('games')}
-              className="hover:text-slate-200 transition-colors cursor-pointer"
+              className="hover:text-slate-900 dark:hover:text-slate-200 transition-colors cursor-pointer"
             >
               3 Giochi Progressivi
             </button>
             <button
               type="button"
               onClick={() => handleOpenRoadmap(null)}
-              className="hover:text-slate-200 transition-colors cursor-pointer"
+              className="hover:text-slate-900 dark:hover:text-slate-200 transition-colors cursor-pointer"
             >
               Percorso Passo-Passo
             </button>
             <button
               type="button"
               onClick={() => handleNavigate('modules')}
-              className="hover:text-slate-200 transition-colors cursor-pointer"
+              className="hover:text-slate-900 dark:hover:text-slate-200 transition-colors cursor-pointer"
             >
               Moduli &amp; API
             </button>
             <button
               type="button"
               onClick={() => handleNavigate('license')}
-              className="hover:text-slate-200 transition-colors cursor-pointer"
+              className="hover:text-slate-900 dark:hover:text-slate-200 transition-colors cursor-pointer"
             >
               Licenza MPL-2.0
             </button>

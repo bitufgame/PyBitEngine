@@ -34,7 +34,7 @@ export function getReturnConvention(fn: Pick<PbeFunction, 'name' | 'module' | 't
       id: 'void',
       label: 'Nessun ritorno (void)',
       checkSnippet: 'Nessun valore da controllare',
-      accentClass: 'text-slate-400',
+      accentClass: 'text-slate-600 dark:text-slate-400',
     };
   }
 
@@ -43,7 +43,7 @@ export function getReturnConvention(fn: Pick<PbeFunction, 'name' | 'module' | 't
       id: 'hresult',
       label: 'Win32 / DXGI HRESULT',
       checkSnippet: 'if hr == 0:  # S_OK',
-      accentClass: 'text-amber-300',
+      accentClass: 'text-amber-700 dark:text-amber-300',
     };
   }
 
@@ -52,7 +52,7 @@ export function getReturnConvention(fn: Pick<PbeFunction, 'name' | 'module' | 't
       id: 'handle',
       label: 'Handle nativo',
       checkSnippet: 'if handle:  # non nullo',
-      accentClass: 'text-sky-300',
+      accentClass: 'text-sky-700 dark:text-sky-300',
     };
   }
 
@@ -61,7 +61,7 @@ export function getReturnConvention(fn: Pick<PbeFunction, 'name' | 'module' | 't
       id: 'bool_predicate',
       label: 'Booleano Python',
       checkSnippet: 'if ok:  # True / False',
-      accentClass: 'text-emerald-300',
+      accentClass: 'text-emerald-700 dark:text-emerald-300',
     };
   }
 
@@ -70,7 +70,7 @@ export function getReturnConvention(fn: Pick<PbeFunction, 'name' | 'module' | 't
       id: 'win32_error_0',
       label: 'Win32 (0 = OK, >0 = errore)',
       checkSnippet: 'if err == 0:  # ERROR_SUCCESS',
-      accentClass: 'text-amber-300',
+      accentClass: 'text-amber-700 dark:text-amber-300',
     };
   }
 
@@ -85,7 +85,7 @@ export function getReturnConvention(fn: Pick<PbeFunction, 'name' | 'module' | 't
       id: 'dx12_bool_1_ok',
       label: 'DX12 (1 = OK, 0 = errore)',
       checkSnippet: 'if ok == 1:  # successo DX12',
-      accentClass: 'text-amber-300',
+      accentClass: 'text-amber-700 dark:text-amber-300',
     };
   }
 
@@ -105,7 +105,7 @@ export function getReturnConvention(fn: Pick<PbeFunction, 'name' | 'module' | 't
       id: 'c_bool_1_0',
       label: 'Predicato C (1 = vero, 0 = falso)',
       checkSnippet: 'if flag == 1:  # vero',
-      accentClass: 'text-emerald-300',
+      accentClass: 'text-emerald-700 dark:text-emerald-300',
     };
   }
 
@@ -114,7 +114,7 @@ export function getReturnConvention(fn: Pick<PbeFunction, 'name' | 'module' | 't
       id: 'event_id',
       label: 'ID evento (>0 = OK, 0 = errore)',
       checkSnippet: 'if ev_id > 0:  # registrato',
-      accentClass: 'text-sky-300',
+      accentClass: 'text-sky-700 dark:text-sky-300',
     };
   }
 
@@ -123,7 +123,7 @@ export function getReturnConvention(fn: Pick<PbeFunction, 'name' | 'module' | 't
       id: 'batch_count',
       label: 'Conteggio (>=0 = OK, <0 = PBE_ERR)',
       checkSnippet: 'if count >= 0:  # applicati',
-      accentClass: 'text-emerald-300',
+      accentClass: 'text-emerald-700 dark:text-emerald-300',
     };
   }
 
@@ -132,7 +132,7 @@ export function getReturnConvention(fn: Pick<PbeFunction, 'name' | 'module' | 't
       id: 'pbe_ok_0',
       label: 'PBE (0 = OK, <0 = PBE_ERR)',
       checkSnippet: 'if rc == 0:  # PBE_OK',
-      accentClass: 'text-emerald-300',
+      accentClass: 'text-emerald-700 dark:text-emerald-300',
     };
   }
 
@@ -140,6 +140,6 @@ export function getReturnConvention(fn: Pick<PbeFunction, 'name' | 'module' | 't
     id: 'buffer_or_value',
     label: 'Valore / dato calcolato',
     checkSnippet: `Ritorno diretto (${rt})`,
-    accentClass: 'text-violet-300',
+    accentClass: 'text-violet-700 dark:text-violet-300',
   };
 }

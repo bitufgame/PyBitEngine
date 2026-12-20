@@ -55,11 +55,11 @@ export const WORKFLOW_CATEGORY_META: Record<
   WorkflowCategory,
   { label: string; accentText: string }
 > = {
-  'lighting-fx': { label: 'Luci & FX', accentText: 'text-amber-300' },
-  'world-25d': { label: '2.5D & Riflessi', accentText: 'text-fuchsia-300' },
-  'movement-physics': { label: 'Input & Fisica', accentText: 'text-sky-300' },
-  'ui-media': { label: 'Media & UI', accentText: 'text-emerald-300' },
-  'performance-window': { label: 'Batch & Finestre', accentText: 'text-violet-300' },
+  'lighting-fx': { label: 'Luci & FX', accentText: 'text-amber-700 dark:text-amber-300' },
+  'world-25d': { label: '2.5D & Riflessi', accentText: 'text-fuchsia-700 dark:text-fuchsia-300' },
+  'movement-physics': { label: 'Input & Fisica', accentText: 'text-sky-700 dark:text-sky-300' },
+  'ui-media': { label: 'Media & UI', accentText: 'text-emerald-700 dark:text-emerald-300' },
+  'performance-window': { label: 'Batch & Finestre', accentText: 'text-violet-700 dark:text-violet-300' },
 };
 
 export const GOAL_WORKFLOWS: GoalWorkflow[] = [

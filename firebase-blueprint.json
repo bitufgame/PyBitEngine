@@ -2,7 +2,7 @@
   "entities": {
     "UserProgress": {
       "title": "UserProgress",
-      "description": "Private per-user learning progression and Modalità Libera (unlockAll) preference for the PyBitEngine Academy documentation.",
+      "description": "Private per-user learning progression, Modalità Libera (unlockAll) preference, and Account-Exclusive learning perks (API bookmarks & Quiz Arena stats) for the PyBitEngine Academy documentation.",
       "type": "object",
       "properties": {
         "uid": {
@@ -23,6 +23,18 @@
         "unlockAll": {
           "type": "boolean",
           "description": "Whether Modalità Libera (Sblocca tutto) is currently active for the user."
+        },
+        "bookmarkedApis": {
+          "type": "array",
+          "description": "Optional list of bookmarked PyBitEngine API identifiers (max 50 strings matching ^[A-Za-z_][A-Za-z0-9_]{0,80}$)."
+        },
+        "quizBestScore": {
+          "type": "integer",
+          "description": "Optional best percentage score achieved in the Account-Only Quiz Arena (integer 0..100)."
+        },
+        "quizSessionsCompleted": {
+          "type": "integer",
+          "description": "Optional total number of Quiz Arena sessions completed (integer 0..10000)."
         },
         "createdAt": {
           "type": "string",
@@ -50,7 +62,7 @@
       "schema": {
         "$ref": "#/entities/UserProgress"
       },
-      "description": "Owner-only document storing a signed-in user's completed tutorial lessons, completed game projects, and unlockAll preference. Contains zero PII."
+      "description": "Owner-only document storing a signed-in user's completed tutorial lessons, completed game projects, unlockAll preference, and optional account-exclusive learning perks (API bookmarks and Quiz Arena stats). Contains zero PII."
     }
   }
 }

@@ -35,15 +35,15 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-[#070b12] px-4 text-[#e6edf6]">
-          <div className="max-w-md w-full rounded-xl border border-slate-800 bg-[#0d1422] p-6 space-y-4">
-            <div className="flex items-center gap-3 text-amber-300">
+        <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-[#070b12] px-4 text-[#e6edf6]">
+          <div className="max-w-md w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0d1422] p-6 space-y-4">
+            <div className="flex items-center gap-3 text-amber-700 dark:text-amber-300">
               <AlertTriangle className="h-5 w-5 shrink-0" />
-              <h1 className="text-base font-bold text-white">
+              <h1 className="text-base font-bold text-slate-900 dark:text-white">
                 Qualcosa è andato storto
               </h1>
             </div>
-            <p className="text-sm leading-relaxed text-slate-300">
+            <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
               L&apos;applicazione ha riscontrato un errore temporaneo. I tuoi progressi salvati
               localmente sono al sicuro.
             </p>

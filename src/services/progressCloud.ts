@@ -17,13 +17,23 @@ import {
   ProgressionState,
   normalizeProgression,
 } from '../utils/progressionUnlock';
+import {
+  AccountPerksState,
+  normalizeAccountPerks,
+} from '../utils/accountPerks';
 
 const COLLECTION_NAME = 'userProgress';
 const UID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
 
+export type CloudSyncablePerks = Pick<
+  AccountPerksState,
+  'bookmarkedApis' | 'quizBestScore' | 'quizSessionsCompleted'
+>;
+
 export interface CloudProgressLoadResult {
   exists: boolean;
   state: ProgressionState | null;
+  perks: CloudSyncablePerks | null;
 }
 
 function assertValidUid(uid: string): void {
@@ -62,9 +72,14 @@ export async function loadCloudProgress(
     const ref = doc(db, COLLECTION_NAME, uid);
     const snap = await getDoc(ref);
     if (!snap.exists()) {
-      return { exists: false, state: null };
+      return { exists: false, state: null, perks: null };
     }
     const raw = snap.data();
+    const cleanPerks = normalizeAccountPerks({
+      bookmarkedApis: raw.bookmarkedApis,
+      quizBestScore: raw.quizBestScore,
+      quizSessionsCompleted: raw.quizSessionsCompleted,
+    });
     return {
       exists: true,
       state: normalizeProgression({
@@ -72,6 +87,11 @@ export async function loadCloudProgress(
         completedGames: raw.completedGames,
         unlockAll: raw.unlockAll,
       }),
+      perks: {
+        bookmarkedApis: cleanPerks.bookmarkedApis,
+        quizBestScore: cleanPerks.quizBestScore,
+        quizSessionsCompleted: cleanPerks.quizSessionsCompleted,
+      },
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
@@ -79,17 +99,26 @@ export async function loadCloudProgress(
 }
 
 /**
- * Saves sanitized progression strictly adhering to firebase-blueprint.json:
+ * Saves sanitized progression & account perks strictly adhering to firebase-blueprint.json:
  * - Creates doc with immutable createdAt: serverTimestamp() if it doesn't exist yet.
  * - Uses targeted updateDoc with updatedAt: serverTimestamp() when updating existing doc.
  */
 export async function saveCloudProgress(
   uid: string,
   state: ProgressionState,
-  docAlreadyExists: boolean
+  docAlreadyExists: boolean,
+  perks?: CloudSyncablePerks
 ): Promise<void> {
   assertValidUid(uid);
   const clean = normalizeProgression(state);
+  const cleanPerks = perks ? normalizeAccountPerks(perks) : null;
+  const perksFields = cleanPerks
+    ? {
+        bookmarkedApis: cleanPerks.bookmarkedApis,
+        quizBestScore: cleanPerks.quizBestScore,
+        quizSessionsCompleted: cleanPerks.quizSessionsCompleted,
+      }
+    : {};
   const path = `${COLLECTION_NAME}/${uid}`;
   const ref = doc(db, COLLECTION_NAME, uid);
 
@@ -100,6 +129,7 @@ export async function saveCloudProgress(
         completedLessons: clean.completedLessons,
         completedGames: clean.completedGames,
         unlockAll: clean.unlockAll,
+        ...perksFields,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -114,6 +144,7 @@ export async function saveCloudProgress(
       completedLessons: clean.completedLessons,
       completedGames: clean.completedGames,
       unlockAll: clean.unlockAll,
+      ...perksFields,
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
@@ -125,6 +156,7 @@ export async function saveCloudProgress(
           completedLessons: clean.completedLessons,
           completedGames: clean.completedGames,
           unlockAll: clean.unlockAll,
+          ...perksFields,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });

@@ -34,7 +34,7 @@ const VALID_GAMES = new Set([
   'game-medium-labyrinth',
   'game-hard-shadows',
 ]);
-const ALLOWED_KEYS = new Set([
+const REQUIRED_KEYS = new Set([
   'uid',
   'completedLessons',
   'completedGames',
@@ -42,10 +42,24 @@ const ALLOWED_KEYS = new Set([
   'createdAt',
   'updatedAt',
 ]);
+const ALLOWED_KEYS = new Set([
+  'uid',
+  'completedLessons',
+  'completedGames',
+  'unlockAll',
+  'bookmarkedApis',
+  'quizBestScore',
+  'quizSessionsCompleted',
+  'createdAt',
+  'updatedAt',
+]);
 const UPDATABLE_KEYS = new Set([
   'completedLessons',
   'completedGames',
   'unlockAll',
+  'bookmarkedApis',
+  'quizBestScore',
+  'quizSessionsCompleted',
   'updatedAt',
 ]);
 
@@ -55,7 +69,7 @@ function isValidId(id: unknown): boolean {
 
 function isValidUserProgress(data: Record<string, unknown>, userId: string, authUid: string): boolean {
   const keys = Object.keys(data);
-  for (const req of ALLOWED_KEYS) {
+  for (const req of REQUIRED_KEYS) {
     if (!Object.prototype.hasOwnProperty.call(data, req)) return false;
   }
   for (const k of keys) {
@@ -82,6 +96,40 @@ function isValidUserProgress(data: Record<string, unknown>, userId: string, auth
     if (typeof item !== 'string' || !VALID_GAMES.has(item)) return false;
   }
   if (typeof data.unlockAll !== 'boolean') return false;
+  if (Object.prototype.hasOwnProperty.call(data, 'bookmarkedApis')) {
+    if (!Array.isArray(data.bookmarkedApis) || data.bookmarkedApis.length > 50) return false;
+    if (data.bookmarkedApis.length > 0) {
+      const first = data.bookmarkedApis[0];
+      if (
+        typeof first !== 'string' ||
+        first.length < 1 ||
+        first.length > 81 ||
+        !/^[A-Za-z_][A-Za-z0-9_]{0,80}$/.test(first)
+      ) {
+        return false;
+      }
+    }
+  }
+  if (Object.prototype.hasOwnProperty.call(data, 'quizBestScore')) {
+    if (
+      typeof data.quizBestScore !== 'number' ||
+      !Number.isInteger(data.quizBestScore) ||
+      data.quizBestScore < 0 ||
+      data.quizBestScore > 100
+    ) {
+      return false;
+    }
+  }
+  if (Object.prototype.hasOwnProperty.call(data, 'quizSessionsCompleted')) {
+    if (
+      typeof data.quizSessionsCompleted !== 'number' ||
+      !Number.isInteger(data.quizSessionsCompleted) ||
+      data.quizSessionsCompleted < 0 ||
+      data.quizSessionsCompleted > 10000
+    ) {
+      return false;
+    }
+  }
   if (typeof data.createdAt !== 'number' || typeof data.updatedAt !== 'number') return false;
   return true;
 }
@@ -298,10 +346,71 @@ describe('Firestore Security Rules — Dirty Dozen Adversarial Payloads', () => 
       'PERMISSION_DENIED'
     );
   });
+  it('13. Denies oversized bookmarkedApis (> 50) or malformed API identifier', () => {
+    assert.equal(
+      evaluateRule({
+        auth: ALICE,
+        operation: 'update',
+        collection: 'userProgress',
+        docId: ALICE.uid,
+        requestTime: NOW,
+        existing: BASE_DOC,
+        incoming: {
+          ...BASE_DOC,
+          bookmarkedApis: Array.from({ length: 51 }, (_, i) => `FDx12Api_${i}`),
+          updatedAt: NOW,
+        },
+      }),
+      'PERMISSION_DENIED'
+    );
+    assert.equal(
+      evaluateRule({
+        auth: ALICE,
+        operation: 'update',
+        collection: 'userProgress',
+        docId: ALICE.uid,
+        requestTime: NOW,
+        existing: BASE_DOC,
+        incoming: {
+          ...BASE_DOC,
+          bookmarkedApis: ['invalid api with spaces!'],
+          updatedAt: NOW,
+        },
+      }),
+      'PERMISSION_DENIED'
+    );
+  });
+
+  it('14. Denies out-of-range quizBestScore (> 100 or negative) and quizSessionsCompleted (> 10000)', () => {
+    assert.equal(
+      evaluateRule({
+        auth: ALICE,
+        operation: 'update',
+        collection: 'userProgress',
+        docId: ALICE.uid,
+        requestTime: NOW,
+        existing: BASE_DOC,
+        incoming: { ...BASE_DOC, quizBestScore: 150, updatedAt: NOW },
+      }),
+      'PERMISSION_DENIED'
+    );
+    assert.equal(
+      evaluateRule({
+        auth: ALICE,
+        operation: 'update',
+        collection: 'userProgress',
+        docId: ALICE.uid,
+        requestTime: NOW,
+        existing: BASE_DOC,
+        incoming: { ...BASE_DOC, quizSessionsCompleted: 10001, updatedAt: NOW },
+      }),
+      'PERMISSION_DENIED'
+    );
+  });
 });
 
 describe('Firestore Security Rules — Valid Owner Flows & Static Structure', () => {
-  it('Allows valid verified owner create, update, get, and delete', () => {
+  it('Allows valid verified owner create, update (with optional perks), get, and delete', () => {
     assert.equal(
       evaluateRule({
         auth: ALICE,
@@ -326,6 +435,9 @@ describe('Firestore Security Rules — Valid Owner Flows & Static Structure', ()
           completedLessons: [0, 1, 2],
           completedGames: ['game-easy-stars'],
           unlockAll: true,
+          bookmarkedApis: ['FDx12Init', 'FDx12SpriteDraw'],
+          quizBestScore: 90,
+          quizSessionsCompleted: 4,
           updatedAt: NOW,
         },
       }),
@@ -356,7 +468,7 @@ describe('Firestore Security Rules — Valid Owner Flows & Static Structure', ()
   it('firestore.rules contains required hardened directives', () => {
     const rulesPath = path.resolve(process.cwd(), 'firestore.rules');
     const draftPath = path.resolve(process.cwd(), 'DRAFT_firestore.rules');
-    const targetPath = fs.existsSync(rulesPath) ? rulesPath : draftPath;
+    const targetPath = fs.existsSync(draftPath) ? draftPath : rulesPath;
     const content = fs.readFileSync(targetPath, 'utf8');
     assert.match(content, /rules_version\s*=\s*'2';/);
     assert.match(content, /match \/\{document=\*\*\}\s*\{\s*allow read, write: if false;\s*\}/);
@@ -365,5 +477,8 @@ describe('Firestore Security Rules — Valid Owner Flows & Static Structure', ()
     assert.match(content, /function isValidUserProgress\(data, userId\)/);
     assert.match(content, /allow list: if false;/);
     assert.match(content, /incoming\(\)\.updatedAt == request\.time/);
+    assert.match(content, /data\.bookmarkedApis\.size\(\) <= 50/);
+    assert.match(content, /data\.quizBestScore <= 100/);
+    assert.match(content, /data\.quizSessionsCompleted <= 10000/);
   });
 });

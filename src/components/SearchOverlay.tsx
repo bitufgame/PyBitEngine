@@ -177,7 +177,7 @@ export function SearchOverlay({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-12 pb-8 backdrop-blur-sm sm:pt-20"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/45 dark:bg-black/70 px-4 pt-12 pb-8 backdrop-blur-sm sm:pt-20"
       role="dialog"
       aria-modal="true"
       aria-label="Ricerca API PyBitEngine"
@@ -185,23 +185,23 @@ export function SearchOverlay({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[82vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-slate-700/90 bg-[#0f1522] shadow-2xl">
+      <div className="flex max-h-[82vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-slate-300 dark:border-slate-700/90 bg-white dark:bg-[#0f1522] shadow-2xl">
         {/* Search input header */}
-        <div className="flex items-center gap-3 border-b border-slate-800 px-4 py-3.5">
-          <Search className="h-5 w-5 shrink-0 text-sky-400" />
+        <div className="flex items-center gap-3 border-b border-slate-200 dark:border-slate-800 px-4 py-3.5">
+          <Search className="h-5 w-5 shrink-0 text-sky-600 dark:text-sky-400" />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Scrivi cosa vuoi fare (es. illuminare un testo, ombre, hud fisso) o una funzione..."
-            className="w-full bg-transparent text-sm text-slate-100 placeholder-slate-400 outline-none sm:text-[15px]"
+            className="w-full bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 outline-none sm:text-[15px]"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="rounded px-2 py-1 text-xs text-slate-400 hover:bg-slate-800 hover:text-slate-100 cursor-pointer"
+              className="rounded px-2 py-1 text-xs text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-950 dark:hover:text-slate-100 cursor-pointer"
             >
               Pulisci
             </button>
@@ -209,7 +209,7 @@ export function SearchOverlay({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-950 dark:hover:text-white cursor-pointer"
             aria-label="Chiudi ricerca"
           >
             <X className="h-4 w-4" />
@@ -217,15 +217,15 @@ export function SearchOverlay({
         </div>
 
         {/* Lane + module filter row */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-[#0c111c] px-4 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/90 dark:border-slate-800/80 bg-slate-50 dark:bg-[#0c111c] px-4 py-2.5">
           <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filtra per modalità">
             <button
               type="button"
               onClick={() => setLane('all')}
               className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                 lane === 'all'
-                  ? 'bg-slate-700 text-white'
-                  : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-200'
+                  ? 'bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white'
+                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
               Tutte
@@ -240,8 +240,8 @@ export function SearchOverlay({
                   onClick={() => setLane(l)}
                   className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                     active
-                      ? 'bg-slate-700 text-white'
-                      : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-200'
+                      ? 'bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white'
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
                   {meta.shortLabel}
@@ -255,7 +255,7 @@ export function SearchOverlay({
               value={dimension}
               onChange={(e) => setDimension(e.target.value as DimensionFilter)}
               aria-label="Filtra per dimensione 2D o 2.5D"
-              className="rounded-md border border-slate-700/80 bg-[#121a2a] px-2.5 py-1 text-xs text-slate-200 outline-none focus:border-sky-500"
+              className="rounded-md border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-[#121a2a] px-2.5 py-1 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-sky-500"
             >
               <option value="all">2D + 2.5D + Core</option>
               <option value="2d">Solo 2D</option>
@@ -267,7 +267,7 @@ export function SearchOverlay({
               value={moduleId}
               onChange={(e) => setModuleId(e.target.value)}
               aria-label="Filtra per modulo"
-              className="rounded-md border border-slate-700/80 bg-[#121a2a] px-2.5 py-1 text-xs text-slate-200 outline-none focus:border-sky-500"
+              className="rounded-md border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-[#121a2a] px-2.5 py-1 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-sky-500"
             >
               <option value="all">Tutti i 12 moduli</option>
               {modules.map((m) => (
@@ -281,15 +281,15 @@ export function SearchOverlay({
 
         {/* Quick suggestions when query is empty */}
         {!query.trim() && (
-          <div className="border-b border-slate-800/70 px-4 py-2.5">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+          <div className="border-b border-slate-200/80 dark:border-slate-800/70 px-4 py-2.5">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
               <span>Ricerche rapide:</span>
               {SUGGESTIONS.map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => setQuery(s)}
-                  className="rounded border border-slate-800 bg-slate-900/80 px-2 py-0.5 text-slate-300 transition-colors hover:border-slate-700 hover:text-white cursor-pointer"
+                  className="rounded border border-slate-200 dark:border-slate-800 bg-slate-100/90 dark:bg-slate-900/80 px-2 py-0.5 text-slate-700 dark:text-slate-300 transition-colors hover:border-slate-300 dark:hover:border-slate-700 hover:text-slate-950 dark:hover:text-white cursor-pointer"
                 >
                   {s}
                 </button>
@@ -299,13 +299,13 @@ export function SearchOverlay({
         )}
 
         {/* Results list (Glossary concepts + API Functions) */}
-        <div ref={listRef} className="flex-1 overflow-y-auto divide-y divide-slate-800/70">
+        <div ref={listRef} className="flex-1 overflow-y-auto divide-y divide-slate-200/90 dark:divide-slate-800/70">
           {allHits.length === 0 ? (
             <div className="px-6 py-12 text-center">
-              <p className="text-sm font-medium text-slate-200">
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
                 Nessuna funzione o concetto trovato per &ldquo;{query}&rdquo;
               </p>
-              <p className="mt-1.5 text-xs text-slate-400">
+              <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">
                 Prova a rimuovere i filtri di corsia/modulo oppure descrivi l’azione (es.
                 &ldquo;finestra trasparente&rdquo;, &ldquo;ombre e luci&rdquo;, &ldquo;HWND&rdquo;).
               </p>
@@ -313,11 +313,11 @@ export function SearchOverlay({
           ) : (
             <>
               {workflowMatches.length > 0 && (
-                <div className="bg-[#09131d]">
-                  <div className="px-4 py-1.5 font-mono text-[11px] font-semibold text-emerald-300/95 border-b border-slate-800/70">
+                <div className="bg-emerald-50/50 dark:bg-[#09131d]">
+                  <div className="px-4 py-1.5 font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-300/95 border-b border-slate-200/80 dark:border-slate-800/70">
                     CATENE &amp; OBIETTIVI COMPLETI ({workflowMatches.length}) · TUTTI I PASSAGGI IN ORDINE
                   </div>
-                  <div className="divide-y divide-slate-800/60">
+                  <div className="divide-y divide-slate-200 dark:divide-slate-800/60">
                     {workflowMatches.map((wf, idx) => {
                       const isActive = activeIdx === idx;
                       const catMeta = WORKFLOW_CATEGORY_META[wf.category];
@@ -334,41 +334,41 @@ export function SearchOverlay({
                           }}
                           className={`flex w-full items-start justify-between gap-4 px-4 py-3 text-left transition-colors cursor-pointer ${
                             isActive
-                              ? 'bg-emerald-500/15 ring-1 ring-inset ring-emerald-500/40'
-                              : 'hover:bg-slate-800/50'
+                              ? 'bg-emerald-50 dark:bg-emerald-500/15 ring-1 ring-inset ring-emerald-500/40'
+                              : 'hover:bg-slate-100 dark:hover:bg-slate-800/50'
                           }`}
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                               {wfLock.unlocked ? (
-                                <GitBranch className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
+                                <GitBranch className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-300" />
                               ) : (
-                                <Lock className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                                <Lock className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
                               )}
-                              <span className="text-sm font-semibold text-white">
+                              <span className="text-sm font-semibold text-slate-900 dark:text-white">
                                 {wf.title}
                               </span>
-                              <span className="text-slate-600">·</span>
+                              <span className="text-slate-400 dark:text-slate-600">·</span>
                               <span className={`font-mono text-xs ${catMeta.accentText}`}>
                                 {wf.steps.length} passi
                               </span>
                               {!wfLock.unlocked && (
                                 <>
-                                  <span className="text-slate-600">·</span>
-                                  <span className="font-mono text-xs text-amber-300">
+                                  <span className="text-slate-400 dark:text-slate-600">·</span>
+                                  <span className="font-mono text-xs text-amber-700 dark:text-amber-300">
                                     Bloccato · {wfLock.shortBadge}
                                   </span>
                                 </>
                               )}
                             </div>
-                            <p className="mt-1 line-clamp-1 text-xs text-slate-300">
+                            <p className="mt-1 line-clamp-1 text-xs text-slate-700 dark:text-slate-300">
                               {wf.studentGoal}
                             </p>
                           </div>
                           {isActive ? (
-                            <CornerDownLeft className="mt-1 h-4 w-4 shrink-0 text-emerald-400" />
+                            <CornerDownLeft className="mt-1 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                           ) : (
-                            <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-slate-500" />
+                            <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-slate-500 dark:text-slate-500" />
                           )}
                         </button>
                       );
@@ -378,11 +378,11 @@ export function SearchOverlay({
               )}
 
               {glossaryMatches.length > 0 && (
-                <div className="bg-[#0a101b]">
-                  <div className="px-4 py-1.5 font-mono text-[11px] font-semibold text-cyan-300/90 border-b border-slate-800/70">
+                <div className="bg-sky-50/40 dark:bg-[#0a101b]">
+                  <div className="px-4 py-1.5 font-mono text-[11px] font-semibold text-cyan-700 dark:text-cyan-300/90 border-b border-slate-200/80 dark:border-slate-800/70">
                     GLOSSARIO &amp; CONCETTI BASE ({glossaryMatches.length})
                   </div>
-                  <div className="divide-y divide-slate-800/60">
+                  <div className="divide-y divide-slate-200 dark:divide-slate-800/60">
                     {glossaryMatches.map((term, idx) => {
                       const hitIdx = workflowMatches.length + idx;
                       const isActive = activeIdx === hitIdx;
@@ -399,29 +399,29 @@ export function SearchOverlay({
                           }}
                           className={`flex w-full items-start justify-between gap-4 px-4 py-3 text-left transition-colors cursor-pointer ${
                             isActive
-                              ? 'bg-sky-500/15 ring-1 ring-inset ring-sky-500/40'
-                              : 'hover:bg-slate-800/50'
+                              ? 'bg-sky-50 dark:bg-sky-500/15 ring-1 ring-inset ring-sky-500/40'
+                              : 'hover:bg-slate-100 dark:hover:bg-slate-800/50'
                           }`}
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                              <BookMarked className="h-3.5 w-3.5 shrink-0 text-cyan-300" />
-                              <span className="font-mono text-sm font-semibold text-white">
+                              <BookMarked className="h-3.5 w-3.5 shrink-0 text-cyan-700 dark:text-cyan-300" />
+                              <span className="font-mono text-sm font-semibold text-slate-900 dark:text-white">
                                 {term.term}
                               </span>
-                              <span className="text-slate-600">·</span>
+                              <span className="text-slate-400 dark:text-slate-600">·</span>
                               <span className={`font-mono text-xs ${catMeta.accentText}`}>
                                 {catMeta.label}
                               </span>
                             </div>
-                            <p className="mt-1 line-clamp-1 text-xs text-slate-300">
+                            <p className="mt-1 line-clamp-1 text-xs text-slate-700 dark:text-slate-300">
                               <InlineMarkdown text={term.simpleMeaning} />
                             </p>
                           </div>
                           {isActive ? (
-                            <CornerDownLeft className="mt-1 h-4 w-4 shrink-0 text-sky-400" />
+                            <CornerDownLeft className="mt-1 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
                           ) : (
-                            <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-slate-500" />
+                            <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-slate-500 dark:text-slate-500" />
                           )}
                         </button>
                       );
@@ -449,50 +449,50 @@ export function SearchOverlay({
                     }}
                     className={`flex w-full items-start justify-between gap-4 px-4 py-3 text-left transition-colors cursor-pointer ${
                       isActive
-                        ? 'bg-sky-500/15 ring-1 ring-inset ring-sky-500/40'
-                        : 'hover:bg-slate-800/60'
+                        ? 'bg-sky-50 dark:bg-sky-500/15 ring-1 ring-inset ring-sky-500/40'
+                        : 'hover:bg-slate-100 dark:hover:bg-slate-800/60'
                     }`}
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         {!fnLock.unlocked && (
-                          <Lock className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                          <Lock className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
                         )}
-                        <span className="font-mono text-sm font-semibold text-slate-100">
+                        <span className="font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">
                           {fn.name}
                         </span>
-                        <span className="text-slate-600">·</span>
+                        <span className="text-slate-400 dark:text-slate-600">·</span>
                         <span className={`font-mono text-xs font-medium ${laneInfo.accentText}`}>
                           {laneInfo.shortLabel}
                         </span>
-                        <span className="text-slate-600">·</span>
+                        <span className="text-slate-400 dark:text-slate-600">·</span>
                         <span className={`font-mono text-xs font-medium ${dimInfo.accentText}`}>
                           {dimInfo.shortLabel}
                         </span>
-                        <span className="text-slate-600">·</span>
-                        <span className="font-mono text-xs text-slate-400">{fn.module}</span>
+                        <span className="text-slate-400 dark:text-slate-600">·</span>
+                        <span className="font-mono text-xs text-slate-600 dark:text-slate-400">{fn.module}</span>
                         {!fnLock.unlocked ? (
                           <>
-                            <span className="text-slate-600">·</span>
-                            <span className="font-mono text-xs text-amber-300">
+                            <span className="text-slate-400 dark:text-slate-600">·</span>
+                            <span className="font-mono text-xs text-amber-700 dark:text-amber-300">
                               Bloccato · {fnLock.shortBadge}
                             </span>
                           </>
                         ) : optCount > 0 ? (
                           <>
-                            <span className="text-slate-600">·</span>
-                            <span className="text-xs text-emerald-400/90 tabular-nums">
+                            <span className="text-slate-400 dark:text-slate-600">·</span>
+                            <span className="text-xs text-emerald-700 dark:text-emerald-400/90 tabular-nums">
                               {optCount} default
                             </span>
                           </>
                         ) : null}
                       </div>
-                      <p className="mt-1 line-clamp-1 text-xs text-slate-400">{fn.description}</p>
+                      <p className="mt-1 line-clamp-1 text-xs text-slate-600 dark:text-slate-400">{fn.description}</p>
                     </div>
                     {isActive ? (
-                      <CornerDownLeft className="mt-1 h-4 w-4 shrink-0 text-sky-400" />
+                      <CornerDownLeft className="mt-1 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
                     ) : (
-                      <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-slate-500" />
+                      <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-slate-500 dark:text-slate-500" />
                     )}
                   </button>
                 );
@@ -502,7 +502,7 @@ export function SearchOverlay({
         </div>
 
         {/* Footer summary */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 bg-[#0b101a] px-4 py-2 text-xs text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0b101a] px-4 py-2 text-xs text-slate-600 dark:text-slate-400">
           <span className="tabular-nums">
             {workflowMatches.length > 0 ? `${workflowMatches.length} catene complete · ` : ''}
             {results.length} {results.length === 1 ? 'funzione' : 'funzioni'}

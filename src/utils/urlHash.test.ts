@@ -96,6 +96,10 @@ describe('URL hash deep-link codec (buildAppHash / parseAppHash)', () => {
 
     assert.equal(buildAppHash({ view: 'license' }), '#license');
     assert.deepEqual(parseAppHash('#license', VALID_MODS, VALID_FNS, 14), { view: 'license' });
+
+    assert.equal(buildAppHash({ view: 'perks' }), '#palestra');
+    assert.deepEqual(parseAppHash('#plus', VALID_MODS, VALID_FNS, 14), { view: 'perks' });
+    assert.deepEqual(parseAppHash('#palestra', VALID_MODS, VALID_FNS, 14), { view: 'perks' });
   });
 
   it('safely falls back on unknown, out-of-range, or malformed hashes without throwing', () => {

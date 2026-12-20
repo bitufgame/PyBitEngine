@@ -219,7 +219,7 @@ for f in catalog["functions"]:
     check_snippet(f["minimalExample"], f"catalog:{f['name']}.minimal")
     check_snippet(f["fullExample"], f"catalog:{f['name']}.full")
 
-for ts_path in ("src/data/gameProjectsData.ts", "src/data/guidesData.ts", "src/data/tutorialLessons.ts", "src/data/workflowsData.ts", "src/components/HomeView.tsx"):
+for ts_path in ("src/data/gameProjectsData.ts", "src/data/plusContentData.ts", "src/data/guidesData.ts", "src/data/tutorialLessons.ts", "src/data/workflowsData.ts", "src/components/HomeView.tsx"):
     text = pathlib.Path(ts_path).read_text(encoding="utf-8")
     blocks = re.findall(r"(?:code|completeCode|leftCode|rightCode|PROPORTIONS_VIEWPORT_CODE)\\s*[:=]\\s*\`([^\`]*)\`", text, re.S)
     for idx, b in enumerate(blocks):
@@ -421,7 +421,7 @@ for f in cat["functions"]:
                     errors.append(f"{name}.{kind}: uses PyBitEngine symbol '{node.id}' without importing it")
 
 # 8. Zero missing PyBitEngine imports in TS code blocks that import from PyBitEngine
-for ts_path in ("src/data/gameProjectsData.ts", "src/data/guidesData.ts", "src/data/tutorialLessons.ts", "src/data/workflowsData.ts", "src/components/HomeView.tsx"):
+for ts_path in ("src/data/gameProjectsData.ts", "src/data/plusContentData.ts", "src/data/guidesData.ts", "src/data/tutorialLessons.ts", "src/data/workflowsData.ts", "src/components/HomeView.tsx"):
     text = pathlib.Path(ts_path).read_text(encoding="utf-8")
     for idx, b in enumerate(re.findall(r"(?:code|completeCode|leftCode|rightCode|PROPORTIONS_VIEWPORT_CODE)\\s*[:=]\\s*\`([^\`]*)\`", text, re.S)):
         clean = b.replace("\\\\\`", "\`").replace("\\\\$", "$")
@@ -498,47 +498,48 @@ for fp in sorted(glob.glob("src/data/*.ts")):
                 if s not in cat_fns:
                     errors.append(f"{fp}: bad {arr_name} entry {s}")
 
-# 4. Zero undefined Python names in all 3 complete standalone games
+# 4. Zero undefined Python names in all 3 core games AND all 3 Plus bonus games
 BUILTINS = set(dir(__builtins__)) if isinstance(__builtins__, dict) else set(dir(__builtins__))
-gp_text = pathlib.Path("src/data/gameProjectsData.ts").read_text(encoding="utf-8")
-for idx, b in enumerate(re.findall(r"completeCode\\s*:\\s*\`([^\`]*)\`", gp_text, re.S)):
-    clean = b.replace("\\\\\`", "\`").replace("\\\\$", "$")
-    tree = ast.parse(clean)
-    defined = set(BUILTINS) | {"__name__", "__file__"}
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for al in node.names:
-                defined.add(al.asname or al.name.split(".")[0])
-        elif isinstance(node, ast.ImportFrom):
-            for al in node.names:
-                defined.add(al.asname or al.name)
-        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            defined.add(node.name)
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+for src_label, gp_path in (("Core Game", "src/data/gameProjectsData.ts"), ("Plus Bonus Game", "src/data/plusContentData.ts")):
+    gp_text = pathlib.Path(gp_path).read_text(encoding="utf-8")
+    for idx, b in enumerate(re.findall(r"completeCode\\s*:\\s*\`([^\`]*)\`", gp_text, re.S)):
+        clean = b.replace("\\\\\`", "\`").replace("\\\\$", "$")
+        tree = ast.parse(clean)
+        defined = set(BUILTINS) | {"__name__", "__file__"}
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for al in node.names:
+                    defined.add(al.asname or al.name.split(".")[0])
+            elif isinstance(node, ast.ImportFrom):
+                for al in node.names:
+                    defined.add(al.asname or al.name)
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                defined.add(node.name)
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    a = node.args
+                    for arg in a.posonlyargs + a.args + a.kwonlyargs:
+                        defined.add(arg.arg)
+                    if a.vararg: defined.add(a.vararg.arg)
+                    if a.kwarg: defined.add(a.kwarg.arg)
+            elif isinstance(node, ast.Lambda):
                 a = node.args
                 for arg in a.posonlyargs + a.args + a.kwonlyargs:
                     defined.add(arg.arg)
                 if a.vararg: defined.add(a.vararg.arg)
                 if a.kwarg: defined.add(a.kwarg.arg)
-        elif isinstance(node, ast.Lambda):
-            a = node.args
-            for arg in a.posonlyargs + a.args + a.kwonlyargs:
-                defined.add(arg.arg)
-            if a.vararg: defined.add(a.vararg.arg)
-            if a.kwarg: defined.add(a.kwarg.arg)
-        elif isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
-            defined.add(node.id)
-        elif isinstance(node, ast.ExceptHandler) and node.name:
-            defined.add(node.name)
-        elif isinstance(node, (ast.Global, ast.Nonlocal)):
-            for n in node.names:
-                defined.add(n)
-    undef = sorted({
-        node.id for node in ast.walk(tree)
-        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load) and node.id not in defined
-    })
-    if undef:
-        errors.append(f"Game {idx+1} completeCode has undefined names: {undef}")
+            elif isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
+                defined.add(node.id)
+            elif isinstance(node, ast.ExceptHandler) and node.name:
+                defined.add(node.name)
+            elif isinstance(node, (ast.Global, ast.Nonlocal)):
+                for n in node.names:
+                    defined.add(n)
+        undef = sorted({
+            node.id for node in ast.walk(tree)
+            if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load) and node.id not in defined
+        })
+        if undef:
+            errors.append(f"{src_label} {idx+1} completeCode has undefined names: {undef}")
 
 if errors:
     print("\\n".join(errors[:30]), file=sys.stderr)

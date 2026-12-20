@@ -5,9 +5,11 @@ import {
   CheckCircle2,
   Compass,
   Gamepad2,
+  GraduationCap,
   Lock,
   Play,
   ShieldCheck,
+  Sparkles,
   Unlock,
 } from 'lucide-react';
 import {
@@ -44,11 +46,13 @@ interface HomeViewProps {
   modules: PbeModule[];
   allFunctions: PbeFunction[];
   progression: ProgressionState;
+  isCloudSignedIn: boolean;
   onOpenRoadmap: (moduleId?: string | null) => void;
   onExploreModules: (moduleId?: string, lane?: LaneFilter, dimension?: DimensionFilter) => void;
   onStartTutorial: (lessonIndex?: number) => void;
   onOpenGuides: (chapter?: GuideChapterId) => void;
   onOpenGame: (gameId: GameProjectId) => void;
+  onOpenPerks: () => void;
   onToggleUnlockAll: () => void;
 }
 
@@ -233,11 +237,13 @@ export function HomeView({
   modules,
   allFunctions,
   progression,
+  isCloudSignedIn,
   onOpenRoadmap,
   onExploreModules,
   onStartTutorial,
   onOpenGuides,
   onOpenGame,
+  onOpenPerks,
   onToggleUnlockAll,
 }: HomeViewProps) {
   const [activeScenarioId, setActiveScenarioId] = useState<string>(SHOWCASE_SCENARIOS[0].id);
@@ -287,29 +293,29 @@ export function HomeView({
   return (
     <div className="mx-auto max-w-[1440px] space-y-12 px-4 py-7 sm:px-6 lg:py-9">
       {/* Interactive Progression Hero */}
-      <section className="pbe-hero-surface overflow-hidden rounded-xl border border-slate-800/90 p-6 sm:p-8">
+      <section className="pbe-hero-surface overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800/90 p-6 sm:p-8">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center">
           <div className="space-y-5">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-mono">
-              <span className="font-semibold text-sky-400">
+              <span className="font-semibold text-sky-600 dark:text-sky-400">
                 PyBitEngine · Accademia Progressiva
               </span>
-              <span className="text-slate-600">·</span>
-              <span className="text-slate-300">Sblocco guidato passo dopo passo</span>
-              <span className="text-slate-600">·</span>
-              <span className="text-slate-400">Solo Python base richiesto</span>
+              <span className="text-slate-400 dark:text-slate-600">·</span>
+              <span className="text-slate-700 dark:text-slate-300">Sblocco guidato passo dopo passo</span>
+              <span className="text-slate-400 dark:text-slate-600">·</span>
+              <span className="text-slate-600 dark:text-slate-400">Solo Python base richiesto</span>
             </div>
 
-            <h1 className="text-balance text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[42px] lg:leading-[1.1]">
+            <h1 className="text-balance text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl lg:text-[42px] lg:leading-[1.1]">
               Impara PyBitEngine nell’ordine giusto, sbloccando ogni livello.
             </h1>
 
-            <p className="max-w-2xl text-[15px] leading-relaxed text-slate-300">
+            <p className="max-w-2xl text-[15px] leading-relaxed text-slate-700 dark:text-slate-300">
               Nessun concetto buttato lì prima del tempo: ogni lezione del Tutorial si conclude con
               una verifica rapida di 1 domanda. Completando le basi sblocchi automaticamente le
-              lezioni successive, i <strong className="font-semibold text-white">3 giochi progressivi</strong>{' '}
+              lezioni successive, i <strong className="font-semibold text-slate-900 dark:text-white">3 giochi progressivi</strong>{' '}
               (Facile, Medio, Difficile), le guide avanzate e tutte le{' '}
-              <span className="font-mono tabular-nums text-sky-300">
+              <span className="font-mono tabular-nums text-sky-700 dark:text-sky-300">
                 {stats.totalFunctions.toLocaleString('it-IT')}
               </span>{' '}
               funzioni della libreria.
@@ -333,16 +339,16 @@ export function HomeView({
               <button
                 type="button"
                 onClick={() => onOpenGuides('games')}
-                className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-slate-700 bg-[#101828] px-4 py-2.5 text-sm font-medium text-slate-200 transition-colors hover:border-sky-500/45 hover:bg-slate-800 hover:text-white cursor-pointer"
+                className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#101828] px-4 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-200 transition-colors hover:border-sky-400 dark:hover:border-sky-500/45 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-950 dark:hover:text-white cursor-pointer"
               >
-                <Gamepad2 className="h-4 w-4 text-sky-400" />
+                <Gamepad2 className="h-4 w-4 text-sky-600 dark:text-sky-400" />
                 <span>3 Giochi Progressivi</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => onOpenGuides('glossary')}
-                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2 py-2 text-sm font-medium text-slate-400 transition-colors hover:text-white cursor-pointer"
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 transition-colors hover:text-slate-950 dark:hover:text-white cursor-pointer"
               >
                 <span>Glossario base ({GLOSSARY_TERMS.length})</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -351,16 +357,16 @@ export function HomeView({
           </div>
 
           {/* Live Mastery Status Panel — single-elevation surface with circular SVG ring & hairline dividers */}
-          <div className="rounded-xl border border-slate-800/90 bg-[#080d17]/92 p-5 sm:p-6 space-y-5">
+          <div className="rounded-xl border border-slate-200/90 dark:border-slate-800/90 bg-white/95 dark:bg-[#080d17]/92 p-5 sm:p-6 space-y-5 shadow-xs dark:shadow-none">
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0 space-y-1">
-                <div className="font-mono text-xs font-medium text-sky-400">
+                <div className="font-mono text-xs font-medium text-sky-600 dark:text-sky-400">
                   Il tuo avanzamento
                 </div>
-                <div className="font-display text-lg font-bold tracking-tight text-white">
+                <div className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white">
                   {rankLabel}
                 </div>
-                <p className="text-xs text-slate-400 truncate">
+                <p className="text-xs text-slate-600 dark:text-slate-400 truncate">
                   Prossimo: {nextAction.shortLabel}
                 </p>
               </div>
@@ -377,7 +383,7 @@ export function HomeView({
                     cy="32"
                     r="26"
                     fill="none"
-                    stroke="rgba(30, 41, 59, 0.9)"
+                    className="stroke-slate-200 dark:stroke-slate-800"
                     strokeWidth="5"
                   />
                   <circle
@@ -393,31 +399,31 @@ export function HomeView({
                     className="transition-[stroke-dashoffset] duration-300"
                   />
                 </svg>
-                <span className="absolute font-mono text-sm font-bold tabular-nums text-white">
+                <span className="absolute font-mono text-sm font-bold tabular-nums text-slate-900 dark:text-white">
                   {metrics.percent}%
                 </span>
               </div>
             </div>
 
             {/* Clean hairline-divided metric strip (zero nested cards) */}
-            <div className="grid grid-cols-3 divide-x divide-slate-800/80 border-y border-slate-800/80 py-3 text-center font-mono tabular-nums">
+            <div className="grid grid-cols-3 divide-x divide-slate-200 dark:divide-slate-800/80 border-y border-slate-200/90 dark:border-slate-800/80 py-3 text-center font-mono tabular-nums">
               <div className="px-2">
-                <div className="text-base font-bold text-white">
+                <div className="text-base font-bold text-slate-900 dark:text-white">
                   {metrics.completedLessonsCount}/{metrics.totalLessons}
                 </div>
-                <div className="mt-0.5 font-sans text-[11px] text-slate-400">Lezioni</div>
+                <div className="mt-0.5 font-sans text-[11px] text-slate-600 dark:text-slate-400">Lezioni</div>
               </div>
               <div className="px-2">
-                <div className="text-base font-bold text-emerald-300">
+                <div className="text-base font-bold text-emerald-700 dark:text-emerald-300">
                   {metrics.completedGamesCount}/{metrics.totalGames}
                 </div>
-                <div className="mt-0.5 font-sans text-[11px] text-slate-400">Giochi</div>
+                <div className="mt-0.5 font-sans text-[11px] text-slate-600 dark:text-slate-400">Giochi</div>
               </div>
               <div className="px-2">
-                <div className="text-base font-bold text-sky-300">
+                <div className="text-base font-bold text-sky-700 dark:text-sky-300">
                   {totalUnlockedFunctions.toLocaleString('it-IT')}
                 </div>
-                <div className="mt-0.5 font-sans text-[11px] text-slate-400">API attive</div>
+                <div className="mt-0.5 font-sans text-[11px] text-slate-600 dark:text-slate-400">API attive</div>
               </div>
             </div>
 
@@ -433,19 +439,19 @@ export function HomeView({
                   >
                     <span
                       className={`inline-flex items-center gap-1.5 font-medium ${
-                        open ? 'text-emerald-200' : 'text-slate-400'
+                        open ? 'text-emerald-800 dark:text-emerald-200' : 'text-slate-600 dark:text-slate-400'
                       }`}
                     >
                       {open ? (
-                        <Unlock className="h-3.5 w-3.5 text-emerald-400" />
+                        <Unlock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                       ) : (
-                        <Lock className="h-3.5 w-3.5 text-slate-600" />
+                        <Lock className="h-3.5 w-3.5 text-slate-400 dark:text-slate-600" />
                       )}
                       <span>Livello {lvl}</span>
                     </span>
                     <span
                       className={`font-mono text-[11px] tabular-nums ${
-                        open ? 'text-emerald-400' : 'text-slate-500'
+                        open ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-500'
                       }`}
                     >
                       {open ? 'Attivo' : `Lez. ${String(reqLesson).padStart(2, '0')}`}
@@ -458,15 +464,51 @@ export function HomeView({
         </div>
       </section>
 
+      {/* Palestra & Bonus Banner (navigates to Palestra, zero duplicate login buttons) */}
+      <section className="pbe-card flex flex-col gap-4 rounded-xl p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3.5">
+          <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-sky-200 dark:border-sky-500/35 bg-sky-50 dark:bg-sky-500/12 text-sky-600 dark:text-sky-400">
+            <GraduationCap className="h-4 w-4" />
+          </div>
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-x-2 text-xs font-mono">
+              <span className="font-semibold text-sky-700 dark:text-sky-300">
+                {isCloudSignedIn
+                  ? 'Palestra & Bonus attivi · Grazie per l’accesso!'
+                  : 'Palestra & Bonus · 100% gratuiti con Account Google'}
+              </span>
+              <span className="text-slate-400 dark:text-slate-600">·</span>
+              <span className="text-slate-600 dark:text-slate-400">
+                1.337 Quiz su tutte le 1.280 API · Glossario completo · 3 Giochi Bonus · 6 Trucchi · 5 Guide
+              </span>
+            </div>
+            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
+              {isCloudSignedIn
+                ? 'Allenati su tutte le 1.280 funzioni della libreria, consulta il glossario tecnico completo, i 3 giochi bonus pronti da eseguire, i trucchi grafici e le guide semplificate.'
+                : 'Puoi studiare tutta la libreria e fare i primi quiz di assaggio anche senza accedere. Se accedi gratis con Google ci aiuti a sapere quanti sviluppatori usano la guida e sblocchi tutta la Palestra, il Glossario completo e i 3 giochi bonus.'}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onOpenPerks}
+          className="inline-flex shrink-0 items-center gap-2 self-start rounded-md border border-sky-300 dark:border-sky-500/40 bg-sky-50 dark:bg-sky-500/12 px-3.5 py-2 text-xs font-semibold text-sky-800 dark:text-sky-200 transition-colors hover:bg-sky-100 dark:hover:bg-sky-500/20 cursor-pointer sm:self-center"
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+          <span>{isCloudSignedIn ? 'Apri la Palestra' : 'Prova la Palestra'}</span>
+          <ArrowRight className="h-3.5 w-3.5" />
+        </button>
+      </section>
+
       {/* Interactive 4-Level Unlock Tree & 3 Progressive Games */}
       <section className="space-y-5">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-1">
-            <h2 className="text-xl font-bold tracking-tight text-white">
+            <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
               Mappa Interattiva di Sblocco · {TUTORIAL_LESSONS.length} Lezioni +{' '}
               {GAME_PROJECTS.length} Giochi Progressivi
             </h2>
-            <p className="max-w-3xl text-sm text-slate-400">
+            <p className="max-w-3xl text-sm text-slate-600 dark:text-slate-400">
               Clicca una lezione disponibile per studiare e completare la verifica finale. Le
               lezioni e i giochi con il lucchetto mostrano esattamente quale base devi prima
               completare.
@@ -475,7 +517,7 @@ export function HomeView({
           <button
             type="button"
             onClick={() => onOpenRoadmap(null)}
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-medium text-sky-400 hover:text-sky-300 cursor-pointer"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-medium text-sky-600 dark:text-sky-400 hover:text-sky-800 dark:hover:text-sky-300 cursor-pointer"
           >
             <Compass className="h-3.5 w-3.5" />
             <span>Apri Percorso completo ({stats.totalFunctions.toLocaleString('it-IT')} API)</span>
@@ -498,10 +540,10 @@ export function HomeView({
                 key={tier.level}
                 className={`rounded-xl border p-5 sm:p-6 space-y-4 transition-colors ${
                   tierDone
-                    ? 'border-emerald-500/35 bg-[#0b1318]'
+                    ? 'border-emerald-300 dark:border-emerald-500/35 bg-emerald-50/50 dark:bg-[#0b1318]'
                     : tierOpen
-                      ? 'border-slate-800/95 bg-[#0b111d]'
-                      : 'border-slate-800/65 bg-[#080d16]/90'
+                      ? 'border-slate-200 dark:border-slate-800/95 bg-white dark:bg-[#0b111d]'
+                      : 'border-slate-200/80 dark:border-slate-800/65 bg-slate-100/70 dark:bg-[#080d16]/90'
                 }`}
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -509,46 +551,46 @@ export function HomeView({
                     <div
                       className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border font-mono text-xs font-bold tabular-nums ${
                         tierDone
-                          ? 'border-emerald-500/45 bg-emerald-500/15 text-emerald-300'
+                          ? 'border-emerald-500/45 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                           : tierOpen
-                            ? 'border-sky-500/40 bg-sky-500/12 text-sky-300'
-                            : 'border-slate-800 bg-[#070b12] text-slate-500'
+                            ? 'border-sky-300 dark:border-sky-500/40 bg-sky-50 dark:bg-sky-500/12 text-sky-700 dark:text-sky-300'
+                            : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#070b12] text-slate-500 dark:text-slate-500'
                       }`}
                     >
                       0{tier.level}
                     </div>
                     <div className="space-y-0.5">
                       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                        <h3 className="font-display text-base font-bold text-white sm:text-[17px]">
+                        <h3 className="font-display text-base font-bold text-slate-900 dark:text-white sm:text-[17px]">
                           {tier.title}
                         </h3>
-                        <span className="text-slate-600">·</span>
+                        <span className="text-slate-400 dark:text-slate-600">·</span>
                         <span
                           className={`inline-flex items-center gap-1 font-mono text-xs tabular-nums ${
                             tierDone
-                              ? 'text-emerald-300'
+                              ? 'text-emerald-700 dark:text-emerald-300'
                               : unlockedLevel >= tier.level
-                                ? 'text-sky-300'
-                                : 'text-slate-400'
+                                ? 'text-sky-700 dark:text-sky-300'
+                                : 'text-slate-600 dark:text-slate-400'
                           }`}
                         >
                           {unlockedLevel >= tier.level ? (
-                            <Unlock className="h-3.5 w-3.5 text-emerald-400" />
+                            <Unlock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                           ) : (
-                            <Lock className="h-3.5 w-3.5 text-slate-500" />
+                            <Lock className="h-3.5 w-3.5 text-slate-500 dark:text-slate-500" />
                           )}
                           <span>
                             {completedInTier}/{tier.lessonIndices.length} lezioni
                           </span>
                         </span>
                       </div>
-                      <p className="text-xs text-slate-400">{tier.subtitle}</p>
+                      <p className="text-xs text-slate-600 dark:text-slate-400">{tier.subtitle}</p>
                     </div>
                   </div>
 
                   <div className="flex flex-col items-start gap-1.5 sm:items-end">
-                    <div className="text-xs font-mono text-sky-300/90">{tier.unlocksSummary}</div>
-                    <div className="h-1 w-32 overflow-hidden rounded-full bg-slate-800/90">
+                    <div className="text-xs font-mono text-sky-700 dark:text-sky-300/90">{tier.unlocksSummary}</div>
+                    <div className="h-1 w-32 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800/90">
                       <div
                         className={`h-full transition-all duration-300 ${
                           tierDone ? 'bg-emerald-400' : 'bg-sky-400'
@@ -575,10 +617,10 @@ export function HomeView({
                         onClick={() => onStartTutorial(idx)}
                         className={`flex items-start justify-between gap-3 rounded-lg border p-3 text-left transition-colors cursor-pointer ${
                           completed
-                            ? 'border-emerald-500/35 bg-emerald-500/8 hover:border-emerald-400/50'
+                            ? 'border-emerald-300 dark:border-emerald-500/35 bg-emerald-500/8 hover:border-emerald-400/50'
                             : isNextFrontier
-                              ? 'border-sky-500/55 bg-sky-500/12 hover:border-sky-400/75'
-                              : 'border-slate-800/90 bg-[#080d17] text-slate-500 hover:border-slate-700'
+                              ? 'border-sky-500/55 bg-sky-50 dark:bg-sky-500/12 hover:border-sky-400/75'
+                              : 'border-slate-200 dark:border-slate-800/90 bg-slate-50 dark:bg-[#080d17] text-slate-500 dark:text-slate-500 hover:border-slate-300 dark:hover:border-slate-700'
                         }`}
                       >
                         <div className="min-w-0 space-y-1">
@@ -586,22 +628,22 @@ export function HomeView({
                             <span
                               className={
                                 completed
-                                  ? 'font-bold text-emerald-300'
+                                  ? 'font-bold text-emerald-700 dark:text-emerald-300'
                                   : isNextFrontier
-                                    ? 'font-bold text-sky-300'
-                                    : 'text-slate-500'
+                                    ? 'font-bold text-sky-700 dark:text-sky-300'
+                                    : 'text-slate-500 dark:text-slate-500'
                               }
                             >
                               Lez. {String(lesson.index).padStart(2, '0')}
                             </span>
-                            <span className="text-slate-600">·</span>
+                            <span className="text-slate-400 dark:text-slate-600">·</span>
                             <span
                               className={
                                 completed
-                                  ? 'text-emerald-300/90'
+                                  ? 'text-emerald-700 dark:text-emerald-300/90'
                                   : isNextFrontier
-                                    ? 'text-sky-200'
-                                    : 'text-slate-500'
+                                    ? 'text-sky-800 dark:text-sky-200'
+                                    : 'text-slate-500 dark:text-slate-500'
                               }
                             >
                               {completed
@@ -613,7 +655,7 @@ export function HomeView({
                           </div>
                           <div
                             className={`text-xs font-semibold leading-snug ${
-                              unlocked ? 'text-slate-100' : 'text-slate-400'
+                              unlocked ? 'text-slate-900 dark:text-slate-100' : 'text-slate-600 dark:text-slate-400'
                             }`}
                           >
                             {lesson.title}
@@ -622,11 +664,11 @@ export function HomeView({
 
                         <div className="mt-0.5 shrink-0">
                           {completed ? (
-                            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                            <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                           ) : isNextFrontier ? (
-                            <Play className="h-4 w-4 text-sky-400" />
+                            <Play className="h-4 w-4 text-sky-600 dark:text-sky-400" />
                           ) : (
-                            <Lock className="h-4 w-4 text-slate-600" />
+                            <Lock className="h-4 w-4 text-slate-400 dark:text-slate-600" />
                           )}
                         </div>
                       </button>
@@ -636,7 +678,7 @@ export function HomeView({
 
                 {/* Integrated Progressive Game Milestones with bespoke visual previews */}
                 {tierGames.length > 0 && (
-                  <div className="grid grid-cols-1 gap-3.5 border-t border-slate-800/80 pt-4 md:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3.5 border-t border-slate-200/90 dark:border-slate-800/80 pt-4 md:grid-cols-2">
                     {tierGames.map((game) => {
                       const status = getGameLockStatus(progression, game);
                       const completed = progression.completedGames.includes(game.id);
@@ -648,13 +690,13 @@ export function HomeView({
                           onClick={() => onOpenGame(game.id)}
                           className={`group flex flex-col overflow-hidden rounded-xl border text-left transition-all cursor-pointer sm:flex-row ${
                             completed
-                              ? 'border-emerald-500/40 bg-emerald-500/8 hover:border-emerald-400/60'
+                              ? 'border-emerald-300 dark:border-emerald-500/40 bg-emerald-500/8 hover:border-emerald-400/60'
                               : status.unlocked
                                 ? 'border-amber-500/45 bg-amber-500/8 hover:border-amber-400/70'
-                                : 'border-slate-800/90 bg-[#080d17] hover:border-slate-700'
+                                : 'border-slate-200 dark:border-slate-800/90 bg-slate-50 dark:bg-[#080d17] hover:border-slate-300 dark:hover:border-slate-700'
                           }`}
                         >
-                          <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-[#0c1424] sm:aspect-auto sm:w-40">
+                          <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-sky-50/70 dark:bg-[#0c1424] sm:aspect-auto sm:w-40">
                             <img
                               src={preview.src}
                               alt={preview.alt}
@@ -673,24 +715,24 @@ export function HomeView({
                               ) : status.unlocked ? (
                                 <Gamepad2 className="h-3.5 w-3.5 text-amber-300" />
                               ) : (
-                                <Lock className="h-3.5 w-3.5 text-slate-400" />
+                                <Lock className="h-3.5 w-3.5 text-slate-300" />
                               )}
                             </div>
                           </div>
 
                           <div className="flex min-w-0 flex-1 flex-col justify-center space-y-1 p-3.5">
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px]">
-                              <span className="font-semibold text-amber-300">
+                              <span className="font-semibold text-amber-700 dark:text-amber-300">
                                 Gioco {game.order} · {game.tierLabel}
                               </span>
-                              <span className="text-slate-600">·</span>
+                              <span className="text-slate-400 dark:text-slate-600">·</span>
                               <span
                                 className={
                                   completed
-                                    ? 'text-emerald-300'
+                                    ? 'text-emerald-700 dark:text-emerald-300'
                                     : status.unlocked
-                                      ? 'text-sky-300'
-                                      : 'text-slate-500'
+                                      ? 'text-sky-700 dark:text-sky-300'
+                                      : 'text-slate-500 dark:text-slate-500'
                                 }
                               >
                                 {completed
@@ -700,10 +742,10 @@ export function HomeView({
                                     : status.shortBadge}
                               </span>
                             </div>
-                            <div className="font-display text-sm font-bold text-white leading-snug">
+                            <div className="font-display text-sm font-bold text-slate-900 dark:text-white leading-snug">
                               {game.title}
                             </div>
-                            <p className="line-clamp-2 text-xs leading-relaxed text-slate-400">
+                            <p className="line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                               <InlineMarkdown text={game.summary} />
                             </p>
                           </div>
@@ -722,17 +764,17 @@ export function HomeView({
       <section className="space-y-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-1">
-            <h2 className="text-xl font-bold tracking-tight text-white">
+            <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
               Confronto codice dal vivo (si sblocca mentre avanzi)
             </h2>
-            <p className="max-w-3xl text-sm text-slate-400">
+            <p className="max-w-3xl text-sm text-slate-600 dark:text-slate-400">
               Ogni esempio qui sotto resta bloccato finché non completi la lezione che ne spiega le
               basi, così non vedi mai codice misterioso prima del momento giusto.
             </p>
           </div>
 
           <div
-            className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-slate-800 bg-[#0b111d] p-1"
+            className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b111d] p-1"
             role="tablist"
             aria-label="Scenari di esempio PyBitEngine"
           >
@@ -750,11 +792,11 @@ export function HomeView({
                   onClick={() => setActiveScenarioId(sc.id)}
                   className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                     active
-                      ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30'
-                      : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-100 border border-transparent'
+                      ? 'bg-sky-100/80 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/30'
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-950 dark:hover:text-slate-100 border border-transparent'
                   }`}
                 >
-                  {!scOpen && <Lock className="h-3 w-3 text-slate-500" />}
+                  {!scOpen && <Lock className="h-3 w-3 text-slate-500 dark:text-slate-500" />}
                   <span>{sc.label}</span>
                 </button>
               );
@@ -768,15 +810,15 @@ export function HomeView({
               <CodeBlock code={activeScenario.leftCode} label={activeScenario.leftTitle} />
               <CodeBlock code={activeScenario.rightCode} label={activeScenario.rightTitle} />
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-800/80 bg-[#0b111d] px-4 py-2.5 text-xs text-slate-300">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200/90 dark:border-slate-800/80 bg-white dark:bg-[#0b111d] px-4 py-2.5 text-xs text-slate-700 dark:text-slate-300">
               <span>
-                <strong className="font-semibold text-sky-300">Dettaglio dai sorgenti C:</strong>{' '}
+                <strong className="font-semibold text-sky-700 dark:text-sky-300">Dettaglio dai sorgenti C:</strong>{' '}
                 {activeScenario.engineNote}
               </span>
               <button
                 type="button"
                 onClick={() => onExploreModules(activeScenario.targetModule, 'all')}
-                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-mono font-medium text-sky-400 hover:text-sky-300 cursor-pointer"
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-mono font-medium text-sky-600 dark:text-sky-400 hover:text-sky-800 dark:hover:text-sky-300 cursor-pointer"
               >
                 <span>Apri {activeScenario.targetModule}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -826,17 +868,17 @@ export function HomeView({
       <section className="space-y-5">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-1">
-            <h2 className="text-xl font-bold tracking-tight text-white">
+            <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
               Tutti i 12 moduli della libreria ({totalUnlockedFunctions.toLocaleString('it-IT')} /{' '}
               {stats.totalFunctions.toLocaleString('it-IT')} funzioni sbloccate)
             </h2>
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-slate-600 dark:text-slate-400">
               Ogni funzione si apre automaticamente non appena completi la lezione o il livello che
               ti dà le basi per usarla senza errori.
             </p>
           </div>
-          <div className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-400">
-            <ShieldCheck className="h-3.5 w-3.5 text-sky-400" />
+          <div className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-600 dark:text-slate-400">
+            <ShieldCheck className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
             <span>Corsia NORMAL sempre prioritaria per chi inizia</span>
           </div>
         </div>
@@ -851,64 +893,64 @@ export function HomeView({
             return (
               <div
                 key={m.id}
-                className="pbe-card flex flex-col justify-between gap-4 rounded-lg p-5 transition-colors hover:border-slate-700"
+                className="pbe-card flex flex-col justify-between gap-4 rounded-lg p-5 transition-colors hover:border-slate-300 dark:hover:border-slate-700"
               >
                 <div className="space-y-2">
                   <div className="flex items-baseline justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => onExploreModules(m.id, 'all')}
-                      className="font-mono text-base font-bold text-white hover:text-sky-300 transition-colors text-left cursor-pointer"
+                      className="font-mono text-base font-bold text-slate-900 dark:text-white hover:text-sky-800 dark:hover:text-sky-300 transition-colors text-left cursor-pointer"
                     >
                       {m.id}
                     </button>
                     <span className="inline-flex items-center gap-1 font-mono text-[11px] tabular-nums">
                       {hasAnyUnlocked ? (
-                        <Unlock className="h-3 w-3 text-emerald-400" />
+                        <Unlock className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                       ) : (
-                        <Lock className="h-3 w-3 text-slate-500" />
+                        <Lock className="h-3 w-3 text-slate-500 dark:text-slate-500" />
                       )}
-                      <span className={hasAnyUnlocked ? 'text-emerald-300' : 'text-slate-500'}>
+                      <span className={hasAnyUnlocked ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-500 dark:text-slate-500'}>
                         {unlockedInMod}/{m.counts.total} sbloccate
                       </span>
                     </span>
                   </div>
-                  <div className="text-sm font-semibold text-slate-200">{m.title}</div>
-                  <p className="line-clamp-2 text-xs leading-relaxed text-slate-400">{m.summary}</p>
+                  <div className="text-sm font-semibold text-slate-800 dark:text-slate-200">{m.title}</div>
+                  <p className="line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{m.summary}</p>
                 </div>
 
-                <div className="space-y-3 border-t border-slate-800/80 pt-3">
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800/90">
+                <div className="space-y-3 border-t border-slate-200/90 dark:border-slate-800/80 pt-3">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800/90">
                     <div
                       className="h-full bg-emerald-400 transition-all duration-300"
                       style={{ width: `${modPct}%` }}
                     />
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-slate-400">
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-400">
                     <span>
                       NORMAL {m.counts.normal + m.counts.normalBatch} · MAX{' '}
                       {m.counts.max + m.counts.maxBatch}
                     </span>
-                    <span className="text-slate-500">{m.dll}</span>
+                    <span className="text-slate-500 dark:text-slate-500">{m.dll}</span>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => onOpenRoadmap(m.id)}
-                      className="flex items-center justify-between rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-2 text-xs font-medium text-emerald-200 transition-colors hover:border-emerald-400/50 hover:bg-emerald-500/20 hover:text-white cursor-pointer"
+                      className="flex items-center justify-between rounded-md border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-2 text-xs font-medium text-emerald-800 dark:text-emerald-200 transition-colors hover:border-emerald-400/50 hover:bg-emerald-500/20 hover:text-slate-950 dark:hover:text-white cursor-pointer"
                     >
                       <span className="truncate">Percorso modulo</span>
-                      <Compass className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
+                      <Compass className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-300" />
                     </button>
                     <button
                       type="button"
                       onClick={() => onExploreModules(m.id, 'all', 'all')}
-                      className="flex items-center justify-between rounded-md border border-slate-800 bg-[#101828] px-2.5 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-sky-500/40 hover:bg-[#131e33] hover:text-white cursor-pointer"
+                      className="flex items-center justify-between rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#101828] px-2.5 py-2 text-xs font-medium text-slate-800 dark:text-slate-200 transition-colors hover:border-sky-400 dark:hover:border-sky-500/40 hover:bg-sky-50 dark:hover:bg-[#131e33] hover:text-slate-950 dark:hover:text-white cursor-pointer"
                     >
                       <span className="truncate tabular-nums">Catalogo ({m.counts.total})</span>
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" />
                     </button>
                   </div>
                 </div>

@@ -9,7 +9,7 @@ function renderCodeSpans(segment: string, keyPrefix: string) {
       return (
         <code
           key={`${keyPrefix}-c-${idx}`}
-          className="rounded bg-slate-800/90 px-1.5 py-0.5 font-mono text-[0.88em] text-sky-300"
+          className="rounded bg-slate-200/80 dark:bg-slate-800/90 px-1.5 py-0.5 font-mono text-[0.88em] text-sky-700 dark:text-sky-300"
         >
           {part.slice(1, -1)}
         </code>
@@ -30,7 +30,7 @@ export function InlineMarkdown({ text }: InlineMarkdownProps) {
       {boldSegments.map((seg, idx) => {
         if (seg.startsWith('**') && seg.endsWith('**') && seg.length > 4) {
           return (
-            <strong key={`b-${idx}`} className="font-semibold text-white">
+            <strong key={`b-${idx}`} className="font-semibold text-slate-900 dark:text-white">
               {renderCodeSpans(seg.slice(2, -2), `b-${idx}`)}
             </strong>
           );

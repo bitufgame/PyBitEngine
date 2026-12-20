@@ -228,44 +228,44 @@ export function RoadmapView({
   return (
     <div className="mx-auto max-w-[1440px] space-y-8 px-4 py-6 sm:px-6 lg:py-8">
       {/* Header + Unlock Progress */}
-      <header className="rounded-xl border border-slate-800/90 bg-[#0b111d] p-5 sm:p-6 space-y-5">
+      <header className="rounded-xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0b111d] p-5 sm:p-6 space-y-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-400">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-600 dark:text-emerald-400">
                 <Compass className="h-3.5 w-3.5" />
                 <span>PERCORSO PASSO-PASSO</span>
               </span>
-              <span className="text-slate-600">·</span>
-              <span className="text-slate-300 tabular-nums">
+              <span className="text-slate-400 dark:text-slate-600">·</span>
+              <span className="text-slate-700 dark:text-slate-300 tabular-nums">
                 {allFunctions.length.toLocaleString('it-IT')} funzioni in ordine Facile → Difficile
               </span>
-              <span className="text-slate-600">·</span>
-              <span className="text-slate-400">Sbloccato tramite Tutorial</span>
+              <span className="text-slate-400 dark:text-slate-600">·</span>
+              <span className="text-slate-600 dark:text-slate-400">Sbloccato tramite Tutorial</span>
             </div>
 
-            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
               Impara PyBitEngine dal più facile al più avanzato
             </h1>
 
-            <p className="max-w-3xl text-sm leading-relaxed text-slate-300">
+            <p className="max-w-3xl text-sm leading-relaxed text-slate-700 dark:text-slate-300">
               Ogni tappa di questo percorso si sblocca automaticamente non appena completi le
-              lezioni prerequisito nel <strong className="font-semibold text-white">Tutorial</strong>.
+              lezioni prerequisito nel <strong className="font-semibold text-slate-900 dark:text-white">Tutorial</strong>.
               Così studi tutte le {allFunctions.length.toLocaleString('it-IT')} funzioni nell’ordine
               giusto senza imbatterti in API che richiedono basi ancora non viste.
             </p>
           </div>
 
           {/* Unlock & Study Tracker */}
-          <div className="w-full shrink-0 rounded-lg border border-slate-800 bg-[#080d17] p-4 lg:w-76 space-y-2.5">
+          <div className="w-full shrink-0 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080d17] p-4 lg:w-76 space-y-2.5">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-slate-200">Tappe sbloccate</span>
-              <span className="font-mono text-emerald-300 tabular-nums">
+              <span className="font-semibold text-slate-800 dark:text-slate-200">Tappe sbloccate</span>
+              <span className="font-mono text-emerald-700 dark:text-emerald-300 tabular-nums">
                 {unlockedStagesCount} / {totalStageCount} ({unlockedPct}%)
               </span>
             </div>
             <div
-              className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800"
+              className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800"
               role="progressbar"
               aria-valuenow={unlockedPct}
               aria-valuemin={0}
@@ -277,7 +277,7 @@ export function RoadmapView({
                 style={{ width: `${unlockedPct}%` }}
               />
             </div>
-            <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+            <div className="flex items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
               <span className="font-mono tabular-nums">
                 Spuntate: {completedCount}/{totalStageCount}
               </span>
@@ -285,7 +285,7 @@ export function RoadmapView({
                 <button
                   type="button"
                   onClick={() => setCompletedStages(new Set())}
-                  className="inline-flex items-center gap-1 text-slate-400 hover:text-slate-200 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 cursor-pointer"
                 >
                   <RotateCcw className="h-3 w-3" />
                   <span>Azzera spunte</span>
@@ -296,9 +296,9 @@ export function RoadmapView({
         </div>
 
         {/* Mode Switcher */}
-        <div className="flex flex-col gap-3 border-t border-slate-800/80 pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-t border-slate-200/90 dark:border-slate-800/80 pt-4 sm:flex-row sm:items-center sm:justify-between">
           <div
-            className="grid grid-cols-1 gap-1 rounded-lg border border-slate-800 bg-[#080d17] p-1 sm:inline-flex sm:flex-wrap sm:items-center"
+            className="grid grid-cols-1 gap-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080d17] p-1 sm:inline-flex sm:flex-wrap sm:items-center"
             role="tablist"
             aria-label="Modalità di visualizzazione del percorso"
           >
@@ -309,8 +309,8 @@ export function RoadmapView({
               onClick={() => handleModeSwitch('full')}
               className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                 mode === 'full'
-                  ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/35'
-                  : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-100 border border-transparent'
+                  ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-500/35'
+                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-950 dark:hover:text-slate-100 border border-transparent'
               }`}
             >
               <Sparkles className="h-3.5 w-3.5 shrink-0" />
@@ -323,8 +323,8 @@ export function RoadmapView({
               onClick={() => handleModeSwitch('module')}
               className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                 mode === 'module'
-                  ? 'bg-sky-500/20 text-sky-200 border border-sky-500/35'
-                  : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-100 border border-transparent'
+                  ? 'bg-sky-100/80 dark:bg-sky-500/20 text-sky-800 dark:text-sky-200 border border-sky-300 dark:border-sky-500/35'
+                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-950 dark:hover:text-slate-100 border border-transparent'
               }`}
             >
               <Layers className="h-3.5 w-3.5 shrink-0" />
@@ -332,7 +332,7 @@ export function RoadmapView({
             </button>
           </div>
 
-          <div className="text-xs font-mono text-slate-400 tabular-nums">
+          <div className="text-xs font-mono text-slate-600 dark:text-slate-400 tabular-nums">
             1 · Base ({levelTotals[1]}) · 2 · Intermedio ({levelTotals[2]}) · 3 · Avanzato (
             {levelTotals[3]}) · 4 · Esperto ({levelTotals[4]})
           </div>
@@ -345,7 +345,7 @@ export function RoadmapView({
           {/* Level Filter + Local Search */}
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div
-              className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-slate-800 bg-[#0b111d] p-1"
+              className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b111d] p-1"
               role="group"
               aria-label="Filtra tappe per livello di difficoltà"
             >
@@ -355,8 +355,8 @@ export function RoadmapView({
                 onClick={() => setLevelFilter('all')}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer tabular-nums ${
                   levelFilter === 'all'
-                    ? 'bg-slate-700/90 text-white'
-                    : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-100'
+                    ? 'bg-slate-200 dark:bg-slate-700/90 text-slate-900 dark:text-white'
+                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-950 dark:hover:text-slate-100'
                 }`}
               >
                 Tutti i livelli ({allFunctions.length})
@@ -373,38 +373,38 @@ export function RoadmapView({
                     onClick={() => setLevelFilter(lvl)}
                     className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer tabular-nums ${
                       active
-                        ? 'bg-slate-700/90 text-white'
-                        : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-100'
+                        ? 'bg-slate-200 dark:bg-slate-700/90 text-slate-900 dark:text-white'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-950 dark:hover:text-slate-100'
                     }`}
                   >
                     {lvlOpen ? (
                       <span className={`h-1.5 w-1.5 rounded-full ${meta.accentDot}`} />
                     ) : (
-                      <Lock className="h-3 w-3 text-slate-500" />
+                      <Lock className="h-3 w-3 text-slate-500 dark:text-slate-500" />
                     )}
                     <span>{meta.shortLabel}</span>
-                    <span className="text-slate-400">({levelTotals[lvl]})</span>
+                    <span className="text-slate-600 dark:text-slate-400">({levelTotals[lvl]})</span>
                   </button>
                 );
               })}
             </div>
 
             <div className="relative w-full xl:w-80">
-              <Filter className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <Filter className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-600 dark:text-slate-400" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cerca funzione o tappa (es. FText, luci)..."
                 aria-label="Cerca nel percorso passo-passo"
-                className="w-full rounded-lg border border-slate-800 bg-[#0b111d] py-2 pl-9 pr-3 text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-sky-500/70"
+                className="w-full rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b111d] py-2 pl-9 pr-3 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-500 outline-none focus:border-sky-500/70"
               />
             </div>
           </div>
 
           {filteredStagesByLevel.length === 0 ? (
-            <div className="rounded-lg border border-slate-800 bg-[#0b111d] px-6 py-12 text-center space-y-3">
-              <p className="text-sm font-medium text-slate-200">
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b111d] px-6 py-12 text-center space-y-3">
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
                 Nessuna tappa o funzione corrisponde a “{searchQuery}”.
               </p>
               <button
@@ -413,7 +413,7 @@ export function RoadmapView({
                   setLevelFilter('all');
                   setSearchQuery('');
                 }}
-                className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
               >
                 Mostra tutto il percorso
               </button>
@@ -434,20 +434,20 @@ export function RoadmapView({
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <div className="flex items-center gap-2">
                           {levelUnlocked ? (
-                            <Unlock className="h-3.5 w-3.5 text-emerald-400" />
+                            <Unlock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                           ) : (
-                            <Lock className="h-3.5 w-3.5 text-slate-400" />
+                            <Lock className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
                           )}
                           <h2 className={`font-mono text-sm font-bold ${meta.accentText}`}>
                             {meta.label}
                           </h2>
                         </div>
-                        <span className="font-mono text-xs text-slate-300 tabular-nums">
+                        <span className="font-mono text-xs text-slate-700 dark:text-slate-300 tabular-nums">
                           {stages.length} {stages.length === 1 ? 'tappa' : 'tappe'} · {totalInGroup}{' '}
                           funzioni
                         </span>
                       </div>
-                      <p className="text-xs leading-relaxed text-slate-200">{meta.whenToStudy}</p>
+                      <p className="text-xs leading-relaxed text-slate-800 dark:text-slate-200">{meta.whenToStudy}</p>
                     </div>
 
                     {/* Ordered Stage Cards */}
@@ -483,8 +483,8 @@ export function RoadmapView({
                             key={stage.id}
                             className={`rounded-xl border transition-colors ${
                               isDone
-                                ? 'border-emerald-500/35 bg-[#0a1418]'
-                                : 'border-slate-800/90 bg-[#0b111d]'
+                                ? 'border-emerald-300 dark:border-emerald-500/35 bg-emerald-50/60 dark:bg-[#0a1418]'
+                                : 'border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0b111d]'
                             } p-5 space-y-4`}
                           >
                             {/* Stage Top Row */}
@@ -502,7 +502,7 @@ export function RoadmapView({
                                   className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors cursor-pointer ${
                                     isDone
                                       ? 'border-emerald-400 bg-emerald-500 text-slate-950'
-                                      : 'border-slate-700 bg-[#080d17] text-transparent hover:border-emerald-400/70'
+                                      : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#080d17] text-transparent hover:border-emerald-400/70'
                                   }`}
                                 >
                                   <Check className="h-3.5 w-3.5 stroke-[3]" />
@@ -513,28 +513,28 @@ export function RoadmapView({
                                     <span className={`font-bold ${meta.accentText}`}>
                                       TAPPA {String(stage.order).padStart(2, '0')}
                                     </span>
-                                    <span className="text-slate-600">·</span>
-                                    <span className="text-emerald-300">Sbloccata</span>
-                                    <span className="text-slate-600">·</span>
-                                    <span className="text-slate-300 tabular-nums">
+                                    <span className="text-slate-400 dark:text-slate-600">·</span>
+                                    <span className="text-emerald-700 dark:text-emerald-300">Sbloccata</span>
+                                    <span className="text-slate-400 dark:text-slate-600">·</span>
+                                    <span className="text-slate-700 dark:text-slate-300 tabular-nums">
                                       {matchingFns.length} funzioni
                                     </span>
-                                    <span className="text-slate-600">·</span>
-                                    <span className="text-slate-400">
+                                    <span className="text-slate-400 dark:text-slate-600">·</span>
+                                    <span className="text-slate-600 dark:text-slate-400">
                                       {stage.modulesInvolved.join(', ')}
                                     </span>
                                   </div>
 
-                                  <h3 className="text-base font-bold text-white sm:text-lg">
+                                  <h3 className="text-base font-bold text-slate-900 dark:text-white sm:text-lg">
                                     {stage.title}
                                   </h3>
 
-                                  <p className="max-w-3xl text-xs leading-relaxed text-slate-300 sm:text-[13px]">
+                                  <p className="max-w-3xl text-xs leading-relaxed text-slate-700 dark:text-slate-300 sm:text-[13px]">
                                     {stage.summary}
                                   </p>
 
-                                  <p className="text-xs leading-relaxed text-slate-400">
-                                    <strong className="font-semibold text-slate-200">
+                                  <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                                    <strong className="font-semibold text-slate-800 dark:text-slate-200">
                                       Cosa impari:
                                     </strong>{' '}
                                     {stage.whatYouLearn}
@@ -546,9 +546,9 @@ export function RoadmapView({
                                 <button
                                   type="button"
                                   onClick={() => onStartTutorial(stage.relatedLessonIndex)}
-                                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-700/90 bg-[#080d17] px-3 py-2 text-xs font-medium text-sky-300 transition-colors hover:border-sky-500/50 hover:bg-[#0f192b] hover:text-sky-200 cursor-pointer"
+                                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 dark:border-slate-700/90 bg-slate-50 dark:bg-[#080d17] px-3 py-2 text-xs font-medium text-sky-700 dark:text-sky-300 transition-colors hover:border-sky-500/50 hover:bg-sky-50 dark:hover:bg-[#0f192b] hover:text-sky-900 dark:hover:text-sky-200 cursor-pointer"
                                 >
-                                  <BookOpen className="h-3.5 w-3.5 text-sky-400" />
+                                  <BookOpen className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
                                   <span>{stage.relatedLessonLabel}</span>
                                   <ArrowRight className="h-3.5 w-3.5" />
                                 </button>
@@ -557,9 +557,9 @@ export function RoadmapView({
                                   <button
                                     type="button"
                                     onClick={() => onOpenWorkflow(stage.relatedWorkflowId!)}
-                                    className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-200 transition-colors hover:border-emerald-400/55 hover:bg-emerald-500/20 hover:text-white cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 rounded-md border border-emerald-300 dark:border-emerald-500/35 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-800 dark:text-emerald-200 transition-colors hover:border-emerald-400/55 hover:bg-emerald-500/20 hover:text-slate-950 dark:hover:text-white cursor-pointer"
                                   >
-                                    <GitBranch className="h-3.5 w-3.5 text-emerald-300" />
+                                    <GitBranch className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" />
                                     <span>Catena: {stage.relatedWorkflowLabel}</span>
                                     <ArrowRight className="h-3.5 w-3.5" />
                                   </button>
@@ -568,7 +568,7 @@ export function RoadmapView({
                             </div>
 
                             {/* Stage Functions Compact Grid */}
-                            <div className="grid grid-cols-1 gap-2 border-t border-slate-800/80 pt-3.5 md:grid-cols-2 xl:grid-cols-3">
+                            <div className="grid grid-cols-1 gap-2 border-t border-slate-200/90 dark:border-slate-800/80 pt-3.5 md:grid-cols-2 xl:grid-cols-3">
                               {visibleFns.map((fn) => {
                                 const laneMeta = LANE_META[fn.lane];
                                 const dimMeta = DIMENSION_META[fn.dimension];
@@ -580,25 +580,25 @@ export function RoadmapView({
                                     onClick={() => onOpenFunction(fn)}
                                     className={`group flex flex-col justify-between gap-1.5 rounded-lg border px-3 py-2.5 text-left transition-colors cursor-pointer ${
                                       fnOpen
-                                        ? 'border-slate-800/90 bg-[#080d17] hover:border-sky-500/45 hover:bg-[#0d1626]'
-                                        : 'border-slate-800/70 bg-[#070b13] opacity-75 hover:border-slate-700'
+                                        ? 'border-slate-200 dark:border-slate-800/90 bg-slate-50 dark:bg-[#080d17] hover:border-sky-500/45 hover:bg-sky-50/70 dark:hover:bg-[#0d1626]'
+                                        : 'border-slate-200/80 dark:border-slate-800/70 bg-slate-100/75 dark:bg-[#070b13] opacity-75 hover:border-slate-300 dark:hover:border-slate-700'
                                     }`}
                                   >
                                     <div className="flex items-start justify-between gap-2">
-                                      <code className="font-mono text-[13px] font-semibold text-slate-100 group-hover:text-sky-300 break-all">
+                                      <code className="font-mono text-[13px] font-semibold text-slate-900 dark:text-slate-100 group-hover:text-sky-700 dark:group-hover:text-sky-300 break-all">
                                         {fn.name}
                                       </code>
                                       {fnOpen ? (
-                                        <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-600 transition-transform group-hover:translate-x-0.5 group-hover:text-sky-400" />
+                                        <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-600 transition-transform group-hover:translate-x-0.5 group-hover:text-sky-400" />
                                       ) : (
-                                        <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" />
+                                        <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-slate-500" />
                                       )}
                                     </div>
-                                    <p className="line-clamp-1 text-[11.5px] text-slate-400">
+                                    <p className="line-clamp-1 text-[11.5px] text-slate-600 dark:text-slate-400">
                                       {fn.description}
                                     </p>
-                                    <div className="flex flex-wrap items-center gap-x-1.5 text-[10.5px] font-mono text-slate-500">
-                                      <span className="text-slate-300">{fn.module}</span>
+                                    <div className="flex flex-wrap items-center gap-x-1.5 text-[10.5px] font-mono text-slate-500 dark:text-slate-500">
+                                      <span className="text-slate-700 dark:text-slate-300">{fn.module}</span>
                                       <span>·</span>
                                       <span className={laneMeta.accentText}>
                                         {laneMeta.shortLabel}
@@ -622,7 +622,7 @@ export function RoadmapView({
                                 <button
                                   type="button"
                                   onClick={() => toggleStageExpand(stage.id)}
-                                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-800 bg-[#080d17] px-3.5 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-sky-500/40 hover:text-white cursor-pointer tabular-nums"
+                                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080d17] px-3.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 transition-colors hover:border-sky-500/40 hover:text-slate-950 dark:hover:text-white cursor-pointer tabular-nums"
                                 >
                                   {isExpanded ? (
                                     <>
@@ -658,7 +658,7 @@ export function RoadmapView({
           <div className="lg:hidden">
             <label
               htmlFor="roadmap-mobile-module"
-              className="mb-1.5 block text-xs font-medium text-slate-400"
+              className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-400"
             >
               Scegli il modulo da studiare dal Facile al Difficile
             </label>
@@ -669,7 +669,7 @@ export function RoadmapView({
                 onSelectRoadmapModule(e.target.value);
                 setModuleSearch('');
               }}
-              className="w-full rounded-lg border border-slate-700/90 bg-[#0d1422] px-3 py-2.5 text-sm font-medium text-slate-100 outline-none focus:border-sky-500"
+              className="w-full rounded-lg border border-slate-300 dark:border-slate-700/90 bg-slate-50 dark:bg-[#0d1422] px-3 py-2.5 text-sm font-medium text-slate-900 dark:text-slate-100 outline-none focus:border-sky-500"
             >
               {modules.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -684,10 +684,10 @@ export function RoadmapView({
             <aside className="hidden lg:block" aria-label="Moduli nel percorso passo-passo">
               <div className="sticky top-20 space-y-2">
                 <div className="flex items-center justify-between px-2 pb-1">
-                  <span className="text-xs font-semibold text-slate-400">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
                     12 Moduli (Facile → Difficile)
                   </span>
-                  <span className="font-mono text-xs text-slate-500 tabular-nums">
+                  <span className="font-mono text-xs text-slate-500 dark:text-slate-500 tabular-nums">
                     {allFunctions.length}
                   </span>
                 </div>
@@ -705,19 +705,19 @@ export function RoadmapView({
                         }}
                         className={`flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left transition-colors cursor-pointer ${
                           isSelected
-                            ? 'border-sky-500/45 bg-[#121c2e] text-white'
-                            : 'border-transparent text-slate-300 hover:border-slate-800 hover:bg-[#0d1422] hover:text-white'
+                            ? 'border-sky-500/45 bg-sky-50 dark:bg-[#121c2e] text-slate-900 dark:text-white'
+                            : 'border-transparent text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-800 hover:bg-slate-100 dark:hover:bg-[#0d1422] hover:text-slate-950 dark:hover:text-white'
                         }`}
                       >
                         <div className="min-w-0">
                           <div className="font-mono text-[13px] font-semibold truncate">
                             {m.id}
                           </div>
-                          <div className="mt-0.5 text-xs text-slate-400 truncate">{m.title}</div>
+                          <div className="mt-0.5 text-xs text-slate-600 dark:text-slate-400 truncate">{m.title}</div>
                         </div>
                         <span
                           className={`shrink-0 font-mono text-xs tabular-nums ${
-                            unlockedInMod > 0 ? 'text-emerald-300' : 'text-slate-500'
+                            unlockedInMod > 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-500 dark:text-slate-500'
                           }`}
                         >
                           {unlockedInMod}/{m.counts.total}
@@ -731,20 +731,20 @@ export function RoadmapView({
 
             {/* Right pane: Complete Easy -> Hard roadmap for selected module */}
             <main className="min-w-0 space-y-6">
-              <section className="rounded-xl border border-slate-800/90 bg-[#0b111d] p-5 space-y-4">
+              <section className="rounded-xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0b111d] p-5 space-y-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono">
-                      <span className="font-semibold text-sky-400">{activeModule.id}</span>
-                      <span className="text-slate-600">·</span>
-                      <span className="text-slate-400">{activeModule.dll}</span>
-                      <span className="text-slate-600">·</span>
-                      <span className="text-emerald-300 tabular-nums">
+                      <span className="font-semibold text-sky-600 dark:text-sky-400">{activeModule.id}</span>
+                      <span className="text-slate-400 dark:text-slate-600">·</span>
+                      <span className="text-slate-600 dark:text-slate-400">{activeModule.dll}</span>
+                      <span className="text-slate-400 dark:text-slate-600">·</span>
+                      <span className="text-emerald-700 dark:text-emerald-300 tabular-nums">
                         {unlockedCountByModule.get(activeModule.id) ?? 0}/
                         {activeModuleRoadmap.totalFunctions} sbloccate
                       </span>
                     </div>
-                    <h2 className="text-xl font-bold text-white sm:text-2xl">
+                    <h2 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
                       {activeModule.title}
                     </h2>
                   </div>
@@ -752,26 +752,26 @@ export function RoadmapView({
                   <button
                     type="button"
                     onClick={() => onOpenModuleCatalog(activeModule.id)}
-                    className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-md border border-slate-800 bg-[#080d17] px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-slate-600 hover:text-white cursor-pointer"
+                    className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080d17] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 transition-colors hover:border-slate-400 dark:hover:border-slate-600 hover:text-slate-950 dark:hover:text-white cursor-pointer"
                   >
                     <span>Costanti e catalogo ({activeModule.id})</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
+                    <ArrowRight className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
                   </button>
                 </div>
 
                 {/* Plain-Italian module learning roadmap advice */}
-                <div className="grid grid-cols-1 gap-3 border-t border-slate-800/80 pt-3.5 md:grid-cols-2">
-                  <div className="rounded-lg border border-emerald-500/20 bg-[#081217] p-3.5 space-y-1">
-                    <div className="text-xs font-semibold text-emerald-300">
+                <div className="grid grid-cols-1 gap-3 border-t border-slate-200/90 dark:border-slate-800/80 pt-3.5 md:grid-cols-2">
+                  <div className="rounded-lg border border-emerald-200 dark:border-emerald-500/20 bg-emerald-50/65 dark:bg-[#081217] p-3.5 space-y-1">
+                    <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                       Ordine consigliato per imparare {activeModule.id}
                     </div>
-                    <p className="text-xs leading-relaxed text-slate-300">
+                    <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300">
                       {activeModuleRoadmap.startHereTip}
                     </p>
                   </div>
-                  <div className="rounded-lg border border-slate-800/90 bg-[#080d17] p-3.5 space-y-1">
-                    <div className="text-xs font-semibold text-sky-300">Prerequisito</div>
-                    <p className="text-xs leading-relaxed text-slate-300">
+                  <div className="rounded-lg border border-slate-200 dark:border-slate-800/90 bg-slate-50 dark:bg-[#080d17] p-3.5 space-y-1">
+                    <div className="text-xs font-semibold text-sky-700 dark:text-sky-300">Prerequisito</div>
+                    <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300">
                       {activeModuleRoadmap.prerequisiteHint}
                     </p>
                   </div>
@@ -779,21 +779,21 @@ export function RoadmapView({
 
                 {/* Filter within this module */}
                 <div className="relative w-full sm:max-w-sm">
-                  <Filter className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <Filter className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-600 dark:text-slate-400" />
                   <input
                     type="text"
                     value={moduleSearch}
                     onChange={(e) => setModuleSearch(e.target.value)}
                     placeholder={`Filtra funzioni in ${activeModule.id}...`}
                     aria-label={`Filtra funzioni nel percorso di ${activeModule.id}`}
-                    className="w-full rounded-lg border border-slate-800 bg-[#080d17] py-2 pl-9 pr-3 text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-sky-500/70"
+                    className="w-full rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080d17] py-2 pl-9 pr-3 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-500 outline-none focus:border-sky-500/70"
                   />
                 </div>
               </section>
 
               {/* Module Difficulty Buckets (Level 1 -> 4) */}
               {filteredModuleLevels.length === 0 ? (
-                <div className="rounded-lg border border-slate-800 bg-[#0b111d] px-6 py-10 text-center text-sm text-slate-400">
+                <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b111d] px-6 py-10 text-center text-sm text-slate-600 dark:text-slate-400">
                   Nessuna funzione trovata in {activeModule.id} per “{moduleSearch}”.
                 </div>
               ) : (
@@ -854,18 +854,18 @@ export function RoadmapView({
                         >
                           <div className="space-y-0.5">
                             <div className="flex items-center gap-2">
-                              <Unlock className="h-3.5 w-3.5 text-emerald-400" />
+                              <Unlock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                               <h3
                                 className={`font-mono text-sm font-bold ${bucket.meta.accentText}`}
                               >
                                 {bucket.meta.label}
                               </h3>
                             </div>
-                            <p className="text-xs text-slate-300">{bucket.meta.subtitle}</p>
+                            <p className="text-xs text-slate-700 dark:text-slate-300">{bucket.meta.subtitle}</p>
                           </div>
 
                           <div className="flex items-center gap-3 shrink-0">
-                            <span className="font-mono text-xs text-slate-200 tabular-nums">
+                            <span className="font-mono text-xs text-slate-800 dark:text-slate-200 tabular-nums">
                               {bucket.functions.length}{' '}
                               {bucket.functions.length === 1 ? 'funzione' : 'funzioni'}
                             </span>
@@ -880,7 +880,7 @@ export function RoadmapView({
                                     [activeModule.id]: !prev[activeModule.id],
                                   }))
                                 }
-                                className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-[#080d17] px-2.5 py-1 text-xs font-medium text-amber-200 hover:bg-amber-500/15 cursor-pointer"
+                                className="inline-flex items-center gap-1 rounded-md border border-amber-300 dark:border-amber-500/40 bg-slate-50 dark:bg-[#080d17] px-2.5 py-1 text-xs font-medium text-amber-900 dark:text-amber-200 hover:bg-amber-500/15 cursor-pointer"
                               >
                                 {isExpertOpen ? (
                                   <>
@@ -911,29 +911,29 @@ export function RoadmapView({
                                   onClick={() => onOpenFunction(fn)}
                                   className={`group flex flex-col justify-between gap-1.5 rounded-lg border px-3.5 py-3 text-left transition-colors cursor-pointer ${
                                     fnOpen
-                                      ? 'border-slate-800/90 bg-[#0b111d] hover:border-sky-500/45 hover:bg-[#10192b]'
-                                      : 'border-slate-800/70 bg-[#070b13] opacity-75 hover:border-slate-700'
+                                      ? 'border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0b111d] hover:border-sky-500/45 hover:bg-sky-50/70 dark:hover:bg-[#10192b]'
+                                      : 'border-slate-200/80 dark:border-slate-800/70 bg-slate-100/75 dark:bg-[#070b13] opacity-75 hover:border-slate-300 dark:hover:border-slate-700'
                                   }`}
                                 >
                                   <div className="flex items-start justify-between gap-2">
                                     <div className="flex items-baseline gap-2 min-w-0">
-                                      <span className="font-mono text-[11px] text-slate-500 tabular-nums shrink-0">
+                                      <span className="font-mono text-[11px] text-slate-500 dark:text-slate-500 tabular-nums shrink-0">
                                         {String(idx + 1).padStart(2, '0')}
                                       </span>
-                                      <code className="font-mono text-[13.5px] font-semibold text-slate-100 group-hover:text-sky-300 break-all">
+                                      <code className="font-mono text-[13.5px] font-semibold text-slate-900 dark:text-slate-100 group-hover:text-sky-700 dark:group-hover:text-sky-300 break-all">
                                         {fn.name}
                                       </code>
                                     </div>
                                     {fnOpen ? (
-                                      <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-600 transition-transform group-hover:translate-x-0.5 group-hover:text-sky-400" />
+                                      <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-600 transition-transform group-hover:translate-x-0.5 group-hover:text-sky-400" />
                                     ) : (
-                                      <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" />
+                                      <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-slate-500" />
                                     )}
                                   </div>
-                                  <p className="line-clamp-2 text-xs leading-relaxed text-slate-400">
+                                  <p className="line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                                     {fn.description}
                                   </p>
-                                  <div className="flex flex-wrap items-center gap-x-2 text-[11px] font-mono text-slate-500">
+                                  <div className="flex flex-wrap items-center gap-x-2 text-[11px] font-mono text-slate-500 dark:text-slate-500">
                                     <span className={laneMeta.accentText}>
                                       {laneMeta.shortLabel}
                                     </span>
@@ -942,7 +942,7 @@ export function RoadmapView({
                                       {dimMeta.shortLabel}
                                     </span>
                                     <span>·</span>
-                                    <span className="text-slate-400">{fn.group}</span>
+                                    <span className="text-slate-600 dark:text-slate-400">{fn.group}</span>
                                   </div>
                                 </button>
                               );

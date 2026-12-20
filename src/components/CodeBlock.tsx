@@ -61,9 +61,9 @@ export function CodeBlock({
   const tokenizer = language === 'c' ? tokenizeCLine : tokenizePythonLine;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-800/90 bg-[#080d17] shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]">
+    <div className="overflow-hidden rounded-xl border border-slate-300/90 bg-[#0b111d] shadow-sm dark:border-slate-800/90 dark:bg-[#080d17] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]">
       {(label || caption) && (
-        <div className="flex items-center justify-between gap-3 border-b border-slate-800/85 bg-[#0d1423] px-4 py-2.5">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-800/85 bg-[#101829] px-4 py-2.5 dark:bg-[#0d1423]">
           <div className="flex min-w-0 items-center gap-2 font-mono text-xs">
             <span
               className={`shrink-0 font-semibold ${

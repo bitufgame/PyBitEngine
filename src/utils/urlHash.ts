@@ -45,6 +45,7 @@ const VALID_DIMENSIONS = new Set<DimensionFilter>(['all', '2d', '2.5d', 'core'])
 export function buildAppHash(state: AppRouteState): string {
   if (state.view === 'home') return '#home';
   if (state.view === 'license') return '#license';
+  if (state.view === 'perks') return '#palestra';
   if (state.view === 'roadmap') {
     return state.roadmapModuleId
       ? `#percorso/${encodeURIComponent(state.roadmapModuleId)}`
@@ -106,6 +107,10 @@ export function parseAppHash(
 
   if (head === 'license') {
     return { view: 'license' };
+  }
+
+  if (head === 'plus' || head === 'palestra') {
+    return { view: 'perks' };
   }
 
   if (head === 'percorso') {

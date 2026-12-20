@@ -47,6 +47,9 @@ service cloud.firestore {
           'completedLessons',
           'completedGames',
           'unlockAll',
+          'bookmarkedApis',
+          'quizBestScore',
+          'quizSessionsCompleted',
           'createdAt',
           'updatedAt'
         ])
@@ -71,6 +74,26 @@ service cloud.firestore {
           'game-hard-shadows'
         ])
         && data.unlockAll is bool
+        && (!('bookmarkedApis' in data) || (
+          data.bookmarkedApis is list
+          && data.bookmarkedApis.size() <= 50
+          && (data.bookmarkedApis.size() == 0 || (
+            data.bookmarkedApis[0] is string
+            && data.bookmarkedApis[0].size() >= 1
+            && data.bookmarkedApis[0].size() <= 81
+            && data.bookmarkedApis[0].matches('^[A-Za-z_][A-Za-z0-9_]{0,80}$')
+          ))
+        ))
+        && (!('quizBestScore' in data) || (
+          data.quizBestScore is int
+          && data.quizBestScore >= 0
+          && data.quizBestScore <= 100
+        ))
+        && (!('quizSessionsCompleted' in data) || (
+          data.quizSessionsCompleted is int
+          && data.quizSessionsCompleted >= 0
+          && data.quizSessionsCompleted <= 10000
+        ))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -81,6 +104,18 @@ service cloud.firestore {
         'completedLessons',
         'completedGames',
         'unlockAll',
+        'bookmarkedApis',
+        'quizBestScore',
+        'quizSessionsCompleted',
+        'updatedAt'
+      ]);
+    }
+
+    function isSyncPerksAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+        'bookmarkedApis',
+        'quizBestScore',
+        'quizSessionsCompleted',
         'updatedAt'
       ]);
     }
@@ -100,11 +135,14 @@ service cloud.firestore {
           'completedLessons',
           'completedGames',
           'unlockAll',
+          'bookmarkedApis',
+          'quizBestScore',
+          'quizSessionsCompleted',
           'updatedAt'
         ]);
     }
 
-    // /userProgress/{userId} — strictly owner-only learning progression (zero PII)
+    // /userProgress/{userId} — strictly owner-only learning progression & perks (zero PII)
     match /userProgress/{userId} {
       allow get: if isVerifiedUser()
         && isValidId(userId)
@@ -128,6 +166,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (
           isToggleUnlockAllAction()
+          || isSyncPerksAction()
           || isResetProgressAction()
           || isSyncProgressAction()
         );

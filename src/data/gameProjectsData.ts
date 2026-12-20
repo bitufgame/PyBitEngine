@@ -469,15 +469,15 @@ FDx12Free(dx)`,
       question:
         'Nel Gioco 1, perché colleghiamo `STAR_ID` e `ENEMY_ID` come primo argomento in `FRectCollider(..., PLAYER_ID, ...)` con `color=PLAYER_COLOR` e richiamiamo `aggiorna_movimento()` quando prendiamo una stella?',
       options: [
-        'Perché PLAYER_ID non può mai essere passato come secondo argomento',
-        'Perché ogni ID sorgente ha 1 slot collider, color= mantiene visibile il giocatore, e aggiorna_movimento() riprende subito la corsa dopo l’urto con la stella',
-        'Perché senza color= il nemico si ferma subito',
+        'Perché ogni ID sorgente possiede un solo slot collider (usando `PLAYER_ID` come sorgente la seconda registrazione sovrascriverebbe la prima), `color=` preserva il colore del giocatore e `aggiorna_movimento()` ripristina subito la corsa dopo l’urto',
+        'Perché `FRectCollider` richiede che il primo argomento sia sempre un oggetto fermo o gestito da `FRectFollow`, altrimenti restituisce `-5` (`PBE_ERR_INVALID_ARG`)',
+        'Perché passare `PLAYER_ID` come secondo argomento disattiva automaticamente la pausa su `WINDOW_INACTIVE` e mantiene la stella centrata',
       ],
-      correctIndex: 1,
+      correctIndex: 0,
       correctFeedback:
         'Esatto! Gioco 1 completato! Ora sei pronto per proseguire fino alla Lezione 11 e sbloccare il Gioco 2 (Medio)!',
       wrongHint:
-        'Rileggi il Passo 3 del Gioco 1: ogni ID sorgente ha 1 slot collider, color= mantiene visibile il bersaglio e aggiorna_movimento() evita di fermarsi dopo aver toccato la stella.',
+        'Rileggi il Passo 3 del Gioco 1: ogni ID sorgente ha 1 solo slot collider, `color=` mantiene visibile il bersaglio e `aggiorna_movimento()` evita di restare fermi dopo aver toccato la stella.',
     },
   },
 
@@ -996,15 +996,15 @@ FDx12Free(dx)`,
       question:
         'Nel Gioco 2, perché aggiorniamo sia lo zoom della Camera sia la posizione/dimensione dei testi HUD (`FTextSize`, `FTextBounds`, `FTextMove`) dentro `WINDOW_RESIZE`?',
       options: [
-        'Perché senza FTextMove i laser non possono cambiare colore',
-        'Perché FDx12CameraFollow funziona solo in finestra 1280×720',
-        'Perché lo zoom scala solo il mondo (WORLD), mentre in PBE_SPACE_HUD i testi usano pixel reali della finestra e vanno riscalati e ricentrati quando cambi finestra o premi F11',
+        'Perché `FDx12CameraZoom` modifica solo l’asse X della finestra e richiede `FTextSize` per riallineare l’aspect ratio verticale',
+        'Perché i testi creati con `FTextCounter` si azzerano al ridimensionamento se non vengono spostati dentro `WINDOW_RESIZE`',
+        'Perché `FDx12CameraZoom` scala esclusivamente il mondo (`PBE_SPACE_WORLD`), mentre i testi in `PBE_SPACE_HUD` lavorano in pixel client reali e vanno riscalati e ricentrati al cambio risoluzione o F11',
       ],
       correctIndex: 2,
       correctFeedback:
         'Perfetto! Gioco 2 completato! Ora studia fino alla Lezione 17 per sbloccare il Gioco 3 (Difficile · 2.5D, Luci, Ombre, Riflessi & GPU Batch)!',
       wrongHint:
-        'Ripensa alla differenza tra spazio mondo (WORLD, scalato dalla Camera) e spazio schermo (HUD, in pixel reali della finestra).',
+        'Ripensa alla differenza tra spazio mondo (`PBE_SPACE_WORLD`, scalato dalla Camera) e spazio schermo (`PBE_SPACE_HUD`, in pixel reali della finestra).',
     },
   },
 
@@ -1465,15 +1465,15 @@ FDx12Free(dx)`,
       question:
         'Nel Gioco 3, perché spostiamo il pavimento Batch su `Z = -20` con `FRectZBatch(tile_ids, -20)` e usiamo `PBE_MATERIAL_UNLIT` + `Z` alto sull’HUD?',
       options: [
-        'Perché FRectBatch non accetta colori RGBA senza Z=-20',
-        'Perché con Y-Sort attivo un pavimento a Z=0 coprirebbe giocatore e ombre, mentre UNLIT + Z alto mantiene l’HUD nitido e sempre sopra luci, ombre e oggetti 2.5D',
-        'Perché FDx12SetShadows spegne tutti gli oggetti con Z negativo',
+        'Perché `FRectBatch` assegna di default `Z = +100` alle piastrelle e le renderebbe sempre davanti alla camera',
+        'Perché con Y-Sort attivo un pavimento a `Z = 0` si mescolerebbe con giocatore e ombre, mentre `PBE_MATERIAL_UNLIT` + `Z` alto mantiene l’HUD nitido, non oscurato dalle luci e sempre in primo piano',
+        'Perché `FDx12SetShadows` ignora automaticamente qualsiasi entità che abbia `Z = 0` e non sia marcata `UNLIT`',
       ],
       correctIndex: 1,
       correctFeedback:
         'Straordinario! Hai completato tutti e 3 i giochi progressivi e padroneggi l’intero ciclo da 2D base fino a 2.5D, luci, ombre PCF, riflessi, orbite e GPU Batch!',
       wrongHint:
-        'Ricorda le due regole d’oro del Gioco 3: sotto Y-Sort il pavimento va sempre su un Z negativo (`-20`), e l’HUD deve restare `UNLIT` su un Z alto sopra tutta la scena!',
+        'Ricorda le due regole d’oro del Gioco 3: sotto Y-Sort il pavimento va sempre su un Z negativo (`-20`), e l’HUD deve restare `PBE_MATERIAL_UNLIT` su un Z alto sopra tutta la scena!',
     },
   },
 ];

@@ -12,9 +12,11 @@ import {
   HelpCircle,
   Info,
   Lock,
+  NotebookPen,
   Sparkles,
   Unlock,
 } from 'lucide-react';
+import { MAX_STUDY_NOTE_LENGTH } from '../utils/accountPerks';
 import {
   DIFFICULTY_META,
   DifficultyLevel,
@@ -22,6 +24,7 @@ import {
 } from '../data/roadmapData';
 import { TUTORIAL_LESSONS } from '../data/tutorialLessons';
 import { LESSON_QUIZZES } from '../data/lessonQuizzes';
+import { shuffleQuestionOptions } from '../utils/functionQuizEngine';
 import { GAME_PROJECTS, GameProjectId } from '../data/gameProjectsData';
 import {
   LEVEL_UNLOCK_LESSON,
@@ -37,13 +40,17 @@ import { LockedGateCard } from './LockedGateCard';
 interface TutorialViewProps {
   activeIndex: number;
   progression: ProgressionState;
+  isCloudSignedIn: boolean;
+  lessonNote: string;
   onSelectLesson: (index: number) => void;
   onCompleteLesson: (index: number) => void;
+  onSaveLessonNote: (lessonIndex: number, text: string) => void;
   onOpenFunctionByName: (fnName: string, fromLessonIndex: number) => void;
   onOpenRoadmap: () => void;
   onOpenGlossary: () => void;
   onOpenGamesHub: () => void;
   onOpenGame: (gameId: GameProjectId) => void;
+  onOpenProgress: () => void;
   onUnlockAll: () => void;
 }
 
@@ -97,18 +104,27 @@ function getUnlockHighlightsForLesson(
 export function TutorialView({
   activeIndex,
   progression,
+  isCloudSignedIn,
+  lessonNote,
   onSelectLesson,
   onCompleteLesson,
+  onSaveLessonNote,
   onOpenFunctionByName,
   onOpenRoadmap,
   onOpenGlossary,
   onOpenGamesHub,
   onOpenGame,
+  onOpenProgress,
   onUnlockAll,
 }: TutorialViewProps) {
   const safeIndex = Math.max(0, Math.min(activeIndex, TUTORIAL_LESSONS.length - 1));
   const lesson = TUTORIAL_LESSONS[safeIndex];
-  const quiz = LESSON_QUIZZES[safeIndex];
+  const [quizSessionSalt] = useState<number>(() => (Date.now() ^ Math.floor(Math.random() * 100000)) & 0xfffffff);
+  const rawQuiz = LESSON_QUIZZES[safeIndex];
+  const quiz = useMemo(
+    () => (rawQuiz ? shuffleQuestionOptions(rawQuiz, `lesson:${safeIndex}:${quizSessionSalt}`) : undefined),
+    [rawQuiz, safeIndex, quizSessionSalt]
+  );
   const lessonDiffMeta = DIFFICULTY_META[lesson.level];
   const prevLesson = safeIndex > 0 ? TUTORIAL_LESSONS[safeIndex - 1] : null;
   const nextLesson =
@@ -121,10 +137,16 @@ export function TutorialView({
   const isCompleted = progression.completedLessons.includes(safeIndex);
 
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
+  const [noteOpen, setNoteOpen] = useState<boolean>(false);
+  const [noteDraft, setNoteDraft] = useState<string>(lessonNote);
+  const [noteSavedFeedback, setNoteSavedFeedback] = useState<boolean>(false);
 
   useEffect(() => {
     setSelectedOption(null);
-  }, [safeIndex]);
+    setNoteDraft(lessonNote);
+    setNoteOpen(Boolean(lessonNote));
+    setNoteSavedFeedback(false);
+  }, [safeIndex, lessonNote]);
 
   const lessonsByLevel = useMemo(
     () =>
@@ -167,7 +189,7 @@ export function TutorialView({
       <div className="mb-5 lg:hidden">
         <label
           htmlFor="mobile-lesson-select"
-          className="mb-1.5 block text-xs font-medium text-slate-400"
+          className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-400"
         >
           Lezione del tutorial da zero ({progression.completedLessons.length}/{TUTORIAL_LESSONS.length}{' '}
           completate)
@@ -176,7 +198,7 @@ export function TutorialView({
           id="mobile-lesson-select"
           value={safeIndex}
           onChange={(e) => onSelectLesson(Number(e.target.value))}
-          className="w-full rounded-lg border border-slate-700/90 bg-[#111827] px-3 py-2.5 text-sm font-medium text-slate-100 outline-none focus:border-sky-500"
+          className="w-full rounded-lg border border-slate-300 dark:border-slate-700/90 bg-slate-100 dark:bg-[#111827] px-3 py-2.5 text-sm font-medium text-slate-900 dark:text-slate-100 outline-none focus:border-sky-500"
         >
           {lessonsByLevel.map((group) => (
             <optgroup key={group.level} label={group.meta.shortLabel}>
@@ -201,8 +223,8 @@ export function TutorialView({
         <aside className="hidden lg:block" aria-label="Indice lezioni tutorial">
           <div className="sticky top-20 max-h-[calc(100vh-6rem)] space-y-4 overflow-y-auto pr-1">
             <div className="flex items-center justify-between px-2">
-              <span className="text-xs font-semibold text-slate-300">Tutorial da Zero</span>
-              <span className="font-mono text-xs text-emerald-300 tabular-nums">
+              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Tutorial da Zero</span>
+              <span className="font-mono text-xs text-emerald-700 dark:text-emerald-300 tabular-nums">
                 {progression.completedLessons.length}/{TUTORIAL_LESSONS.length} completate
               </span>
             </div>
@@ -210,7 +232,7 @@ export function TutorialView({
             <nav className="space-y-3.5">
               {lessonsByLevel.map((group) => (
                 <div key={group.level} className="space-y-1">
-                  <div className="px-2 font-mono text-[11px] font-semibold text-slate-400">
+                  <div className="px-2 font-mono text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                     <span className={group.meta.accentText}>{group.meta.shortLabel}</span>
                   </div>
                   <div className="space-y-0.5">
@@ -225,20 +247,20 @@ export function TutorialView({
                           onClick={() => onSelectLesson(l.index)}
                           className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors cursor-pointer ${
                             isActive
-                              ? 'border-sky-500/45 bg-[#131d2f] text-white'
+                              ? 'border-sky-400 dark:border-sky-500/45 bg-sky-50 dark:bg-[#131d2f] text-slate-900 dark:text-white'
                               : open
-                                ? 'border-transparent text-slate-300 hover:border-slate-800 hover:bg-[#101624] hover:text-white'
-                                : 'border-transparent text-slate-500 hover:border-slate-800/80 hover:bg-[#0c121e] hover:text-slate-300'
+                                ? 'border-transparent text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-800 hover:bg-slate-100 dark:hover:bg-[#101624] hover:text-slate-950 dark:hover:text-white'
+                                : 'border-transparent text-slate-500 dark:text-slate-500 hover:border-slate-200 dark:hover:border-slate-800/80 hover:bg-slate-100/70 dark:hover:bg-[#0c121e] hover:text-slate-800 dark:hover:text-slate-300'
                           }`}
                         >
                           <div className="flex min-w-0 items-center gap-2">
                             <span
                               className={`font-mono text-[11px] tabular-nums ${
                                 done
-                                  ? 'text-emerald-400'
+                                  ? 'text-emerald-600 dark:text-emerald-400'
                                   : isActive
-                                    ? 'text-sky-300'
-                                    : 'text-slate-500'
+                                    ? 'text-sky-700 dark:text-sky-300'
+                                    : 'text-slate-500 dark:text-slate-500'
                               }`}
                             >
                               {String(l.index).padStart(2, '0')}
@@ -246,9 +268,9 @@ export function TutorialView({
                             <span className="truncate">{l.short}</span>
                           </div>
                           {done ? (
-                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                           ) : !open ? (
-                            <Lock className="h-3 w-3 shrink-0 text-slate-600" />
+                            <Lock className="h-3 w-3 shrink-0 text-slate-400 dark:text-slate-600" />
                           ) : null}
                         </button>
                       );
@@ -259,13 +281,13 @@ export function TutorialView({
             </nav>
 
             {/* Supporto rapido + 3 Giochi Progressivi */}
-            <div className="rounded-lg border border-slate-800/90 bg-[#0b111d] p-3.5 space-y-2.5">
-              <div className="text-xs font-semibold text-slate-200">Supporto &amp; Pratica</div>
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0b111d] p-3.5 space-y-2.5">
+              <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">Supporto &amp; Pratica</div>
               <div className="flex flex-col gap-1.5">
                 <button
                   type="button"
                   onClick={onOpenGlossary}
-                  className="inline-flex items-center justify-between rounded-md border border-slate-800 bg-[#0f1726] px-2.5 py-1.5 text-xs font-medium text-cyan-300 hover:border-cyan-500/40 hover:text-cyan-200 cursor-pointer"
+                  className="inline-flex items-center justify-between rounded-md border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-[#0f1726] px-2.5 py-1.5 text-xs font-medium text-cyan-700 dark:text-cyan-300 hover:border-cyan-500/40 hover:text-cyan-200 cursor-pointer"
                 >
                   <span className="inline-flex items-center gap-1.5">
                     <BookMarked className="h-3.5 w-3.5" />
@@ -277,10 +299,10 @@ export function TutorialView({
                 <button
                   type="button"
                   onClick={onOpenGamesHub}
-                  className="inline-flex items-center justify-between rounded-md border border-slate-800 bg-[#0f1726] px-2.5 py-1.5 text-xs font-medium text-amber-200 hover:border-amber-500/45 hover:text-white cursor-pointer"
+                  className="inline-flex items-center justify-between rounded-md border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-[#0f1726] px-2.5 py-1.5 text-xs font-medium text-amber-900 dark:text-amber-200 hover:border-amber-500/45 hover:text-slate-950 dark:hover:text-white cursor-pointer"
                 >
                   <span className="inline-flex items-center gap-1.5">
-                    <Gamepad2 className="h-3.5 w-3.5 text-amber-300" />
+                    <Gamepad2 className="h-3.5 w-3.5 text-amber-700 dark:text-amber-300" />
                     <span>
                       3 Giochi ({unlockedGamesCount}/3 sbloccati)
                     </span>
@@ -288,7 +310,7 @@ export function TutorialView({
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </div>
-              <p className="text-[11px] leading-relaxed text-slate-400">
+              <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
                 Facile dopo Lez. 07 · Medio dopo Lez. 11 · Difficile 2.5D dopo Lez. 17.
               </p>
             </div>
@@ -303,8 +325,8 @@ export function TutorialView({
                 <span className={`font-semibold ${lessonDiffMeta.accentText}`}>
                   {lessonDiffMeta.shortLabel}
                 </span>
-                <span className="text-slate-600">·</span>
-                <span className="text-slate-400">
+                <span className="text-slate-400 dark:text-slate-600">·</span>
+                <span className="text-slate-600 dark:text-slate-400">
                   Lezione {String(lesson.index).padStart(2, '0')} /{' '}
                   {String(TUTORIAL_LESSONS.length - 1).padStart(2, '0')}
                 </span>
@@ -321,29 +343,29 @@ export function TutorialView({
             </div>
           ) : (
             <>
-              <header className="space-y-3 border-b border-slate-800/80 pb-5">
+              <header className="space-y-3 border-b border-slate-200/90 dark:border-slate-800/80 pb-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs tabular-nums">
                     <span className={`font-semibold ${lessonDiffMeta.accentText}`}>
                       {lessonDiffMeta.shortLabel}
                     </span>
-                    <span className="text-slate-600">·</span>
-                    <span className="text-sky-400">
+                    <span className="text-slate-400 dark:text-slate-600">·</span>
+                    <span className="text-sky-600 dark:text-sky-400">
                       Lezione {String(lesson.index).padStart(2, '0')} /{' '}
                       {String(TUTORIAL_LESSONS.length - 1).padStart(2, '0')}
                     </span>
                   </div>
 
                   {isCompleted ? (
-                    <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-emerald-300">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                       <span>Completata</span>
                     </span>
                   ) : (
                     <button
                       type="button"
                       onClick={scrollToQuiz}
-                      className="inline-flex items-center gap-1.5 font-mono text-xs text-sky-300 hover:text-sky-200 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 font-mono text-xs text-sky-700 dark:text-sky-300 hover:text-sky-900 dark:hover:text-sky-200 cursor-pointer"
                     >
                       <HelpCircle className="h-3.5 w-3.5" />
                       <span>Vai alla verifica finale</span>
@@ -351,15 +373,15 @@ export function TutorialView({
                   )}
                 </div>
 
-                <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
                   {lesson.title}
                 </h1>
 
-                <p className="text-[15px] leading-relaxed text-slate-300">{lesson.summary}</p>
+                <p className="text-[15px] leading-relaxed text-slate-700 dark:text-slate-300">{lesson.summary}</p>
 
                 {/* Clear beginner prerequisite line */}
-                <div className="rounded-lg border border-slate-800/80 bg-[#0b111d] px-3.5 py-2.5 text-xs leading-relaxed text-slate-300">
-                  <strong className="font-semibold text-slate-100">
+                <div className="rounded-lg border border-slate-200/90 dark:border-slate-800/80 bg-white dark:bg-[#0b111d] px-3.5 py-2.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                  <strong className="font-semibold text-slate-900 dark:text-slate-100">
                     Cosa ti serve sapere prima:
                   </strong>{' '}
                   {lesson.prerequisiteText}
@@ -368,7 +390,7 @@ export function TutorialView({
                 {/* Only the exact functions introduced in THIS lesson */}
                 {lesson.introducedFunctions.length > 0 && (
                   <div className="space-y-1.5 pt-1">
-                    <div className="text-xs text-slate-400">
+                    <div className="text-xs text-slate-600 dark:text-slate-400">
                       Funzioni introdotte in questa lezione (tutte sbloccate — clicca per la scheda):
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -377,7 +399,7 @@ export function TutorialView({
                           key={fnName}
                           type="button"
                           onClick={() => onOpenFunctionByName(fnName, safeIndex)}
-                          className="inline-flex items-center gap-1 rounded border border-slate-700/80 bg-[#111827] px-2.5 py-1 font-mono text-xs text-sky-300 transition-colors hover:border-sky-500/50 hover:bg-[#162238] hover:text-sky-200 cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded border border-slate-300 dark:border-slate-700/80 bg-slate-100 dark:bg-[#111827] px-2.5 py-1 font-mono text-xs text-sky-700 dark:text-sky-300 transition-colors hover:border-sky-500/50 hover:bg-sky-50 dark:hover:bg-[#162238] hover:text-sky-900 dark:hover:text-sky-200 cursor-pointer"
                         >
                           <span>{fnName}</span>
                           <ArrowUpRight className="h-3 w-3 opacity-75" />
@@ -393,14 +415,14 @@ export function TutorialView({
                 {lesson.blocks.map((block, idx) => {
                   if (block.type === 'heading') {
                     return (
-                      <h2 key={idx} className="pt-2 text-lg font-semibold text-white">
+                      <h2 key={idx} className="pt-2 text-lg font-semibold text-slate-900 dark:text-white">
                         {block.text}
                       </h2>
                     );
                   }
                   if (block.type === 'paragraph') {
                     return (
-                      <p key={idx} className="text-[15px] leading-relaxed text-slate-300">
+                      <p key={idx} className="text-[15px] leading-relaxed text-slate-700 dark:text-slate-300">
                         <InlineMarkdown text={block.text} />
                       </p>
                     );
@@ -410,7 +432,7 @@ export function TutorialView({
                     return (
                       <Tag
                         key={idx}
-                        className={`space-y-2 pl-5 text-[15px] leading-relaxed text-slate-300 ${
+                        className={`space-y-2 pl-5 text-[15px] leading-relaxed text-slate-700 dark:text-slate-300 ${
                           block.ordered ? 'list-decimal' : 'list-disc'
                         }`}
                       >
@@ -431,12 +453,12 @@ export function TutorialView({
                         {block.items.map((item) => (
                           <div
                             key={item.title}
-                            className="rounded-lg border border-slate-800/90 bg-[#0e1420] p-4 space-y-1.5"
+                            className="rounded-lg border border-slate-200 dark:border-slate-800/90 bg-slate-100/80 dark:bg-[#0e1420] p-4 space-y-1.5"
                           >
-                            <h3 className="font-mono text-sm font-semibold text-sky-300">
+                            <h3 className="font-mono text-sm font-semibold text-sky-700 dark:text-sky-300">
                               {item.title}
                             </h3>
-                            <p className="text-sm leading-relaxed text-slate-300">
+                            <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
                               <InlineMarkdown text={item.text} />
                             </p>
                           </div>
@@ -451,17 +473,17 @@ export function TutorialView({
                         key={idx}
                         className={`flex items-start gap-3 rounded-lg border p-4 ${
                           isWarn
-                            ? 'border-amber-500/30 bg-amber-500/5'
-                            : 'border-sky-500/30 bg-sky-500/5'
+                            ? 'border-amber-300 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-500/5'
+                            : 'border-sky-200 dark:border-sky-500/30 bg-sky-50/70 dark:bg-sky-500/5'
                         }`}
                       >
                         {isWarn ? (
-                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                         ) : (
-                          <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
+                          <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
                         )}
-                        <div className="space-y-1 text-sm leading-relaxed text-slate-300">
-                          <div className="font-semibold text-white">{block.title}</div>
+                        <div className="space-y-1 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                          <div className="font-semibold text-slate-900 dark:text-white">{block.title}</div>
                           <p>
                             <InlineMarkdown text={block.text} />
                           </p>
@@ -473,88 +495,207 @@ export function TutorialView({
                 })}
               </div>
 
-              {/* Interactive Micro-Verification Check to Unlock Next Step */}
+              {/* Personal Study Notes for this Lesson (Account-Only Perk) */}
+              <section className="rounded-xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0b111d] p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => (isCloudSignedIn ? setNoteOpen((v) => !v) : onOpenProgress())}
+                    className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:text-sky-700 dark:hover:text-sky-300 cursor-pointer"
+                  >
+                    <NotebookPen className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+                    <span>
+                      Appunti personali su questa lezione
+                      {isCloudSignedIn && lessonNote ? ' · Salvato' : ''}
+                    </span>
+                  </button>
+                  {!isCloudSignedIn ? (
+                    <button
+                      type="button"
+                      onClick={onOpenProgress}
+                      className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-sky-700 dark:text-sky-300 hover:underline cursor-pointer"
+                    >
+                      <Lock className="h-3 w-3" />
+                      <span>Esclusivo Account Google</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setNoteOpen((v) => !v)}
+                      className="text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                    >
+                      {noteOpen ? 'Nascondi' : lessonNote ? 'Modifica' : 'Scrivi appunto'}
+                    </button>
+                  )}
+                </div>
+
+                {isCloudSignedIn && noteOpen && (
+                  <div className="space-y-2 pt-1">
+                    <textarea
+                      value={noteDraft}
+                      maxLength={MAX_STUDY_NOTE_LENGTH}
+                      onChange={(e) => {
+                        setNoteDraft(e.target.value);
+                        setNoteSavedFeedback(false);
+                      }}
+                      rows={3}
+                      placeholder="Annota formule, trucchi o promemoria su questa lezione..."
+                      className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#080d17] p-3 text-xs leading-relaxed text-slate-900 dark:text-slate-100 placeholder-slate-500 outline-none focus:border-sky-500"
+                    />
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                        {noteDraft.length}/{MAX_STUDY_NOTE_LENGTH}
+                        {noteSavedFeedback && ' · Appunto salvato'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSaveLessonNote(safeIndex, noteDraft);
+                          setNoteSavedFeedback(true);
+                        }}
+                        className="rounded-md bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-400 cursor-pointer"
+                      >
+                        Salva appunto
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              {/* Interactive Micro-Verification Check (Quiz unlocked for Google Account) */}
               {quiz && (
                 <section
                   id="lesson-quiz"
                   className={`rounded-xl border p-5 sm:p-6 space-y-4 ${
                     isCompleted
-                      ? 'border-emerald-500/40 bg-emerald-500/5'
-                      : 'border-sky-500/35 bg-[#0c1424]'
+                      ? 'border-emerald-300 dark:border-emerald-500/40 bg-emerald-50/70 dark:bg-emerald-500/5'
+                      : 'border-sky-300 dark:border-sky-500/35 bg-sky-50/70 dark:bg-[#0c1424]'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-xs font-mono font-semibold">
                       {isCompleted ? (
                         <>
-                          <Unlock className="h-4 w-4 text-emerald-400" />
-                          <span className="text-emerald-300">
-                            Verifica superata · Lezione {String(lesson.index).padStart(2, '0')} completata
+                          <Unlock className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                          <span className="text-emerald-700 dark:text-emerald-300">
+                            Lezione {String(lesson.index).padStart(2, '0')} completata
+                          </span>
+                        </>
+                      ) : isCloudSignedIn ? (
+                        <>
+                          <Sparkles className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+                          <span className="text-sky-700 dark:text-sky-300">
+                            Verifica rapida (Quiz Account) · Sblocca il passo successivo
                           </span>
                         </>
                       ) : (
                         <>
-                          <Sparkles className="h-4 w-4 text-sky-400" />
-                          <span className="text-sky-300">
-                            Verifica rapida (1 domanda) · Sblocca il passo successivo
+                          <CheckCircle2 className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+                          <span className="text-sky-700 dark:text-sky-300">
+                            Completa la lezione · Sblocca il passo successivo
                           </span>
                         </>
                       )}
                     </div>
                   </div>
 
-                  <p className="text-sm font-semibold leading-relaxed text-white sm:text-[15px]">
-                    <InlineMarkdown text={quiz.question} />
-                  </p>
+                  {isCloudSignedIn ? (
+                    <>
+                      <p className="text-sm font-semibold leading-relaxed text-slate-900 dark:text-white sm:text-[15px]">
+                        <InlineMarkdown text={quiz.question} />
+                      </p>
 
-                  <div className="space-y-2">
-                    {quiz.options.map((opt, idx) => {
-                      const isPicked = selectedOption === idx;
-                      const isCorrect = idx === quiz.correctIndex;
-                      const showAsCorrect = isCorrect && (isCompleted || isPicked);
-                      const showAsWrong = isPicked && !isCorrect;
+                      <div className="space-y-2">
+                        {quiz.options.map((opt, idx) => {
+                          const isPicked = selectedOption === idx;
+                          const isCorrect = idx === quiz.correctIndex;
+                          const showAsCorrect = isCorrect && (isCompleted || isPicked);
+                          const showAsWrong = isPicked && !isCorrect;
 
-                      return (
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() => handleChooseOption(idx)}
+                              className={`flex w-full items-start gap-3 rounded-lg border px-3.5 py-2.5 text-left text-xs leading-relaxed transition-colors cursor-pointer sm:text-sm ${
+                                showAsCorrect
+                                  ? 'border-emerald-500/60 bg-emerald-100/70 dark:bg-emerald-500/15 text-emerald-950 dark:text-emerald-100'
+                                  : showAsWrong
+                                    ? 'border-amber-500/60 bg-amber-100/70 dark:bg-amber-500/12 text-amber-950 dark:text-amber-100'
+                                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#080d17] text-slate-800 dark:text-slate-200 hover:border-sky-400 dark:hover:border-sky-500/45 hover:bg-sky-50/70 dark:hover:bg-[#0e1728]'
+                              }`}
+                            >
+                              <span className="mt-0.5 font-mono text-xs font-bold text-slate-500 dark:text-slate-400">
+                                {String.fromCharCode(65 + idx)}.
+                              </span>
+                              <span className="flex-1">
+                                <InlineMarkdown text={opt} />
+                              </span>
+                              {showAsCorrect && (
+                                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {selectedOption !== null && selectedOption !== quiz.correctIndex && (
+                        <div className="flex items-start gap-2.5 rounded-lg border border-amber-300 dark:border-amber-500/35 bg-amber-50 dark:bg-amber-500/8 px-3.5 py-2.5 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                          <span>
+                            <strong className="font-semibold text-amber-950 dark:text-amber-100">Riprova:</strong>{' '}
+                            <InlineMarkdown text={quiz.wrongHint} />
+                          </span>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="space-y-3">
+                      {!isCompleted && (
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <p className="text-sm text-slate-700 dark:text-slate-300">
+                            Hai letto tutta la Lezione {String(lesson.index).padStart(2, '0')}?
+                            Segnala come completata per proseguire nel percorso.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => onCompleteLesson(safeIndex)}
+                            className="inline-flex shrink-0 items-center gap-2 rounded-md bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-emerald-400 cursor-pointer"
+                          >
+                            <CheckCircle2 className="h-4 w-4" />
+                            <span>Segna lezione come completata</span>
+                          </button>
+                        </div>
+                      )}
+
+                      <div className="flex flex-col gap-3 rounded-lg border border-sky-200 dark:border-sky-500/30 bg-white/90 dark:bg-[#080d17] p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-700 dark:text-sky-300">
+                            <Sparkles className="h-3.5 w-3.5" />
+                            <span>Vantaggio Account Google · Quiz di verifica interattivo</span>
+                          </div>
+                          <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                            Accedi con Google per mettere alla prova quello che hai imparato con il
+                            quiz interattivo di questa lezione, la Palestra Pro C, le API Preferite e
+                            gli appunti personali.
+                          </p>
+                        </div>
                         <button
-                          key={opt}
                           type="button"
-                          onClick={() => handleChooseOption(idx)}
-                          className={`flex w-full items-start gap-3 rounded-lg border px-3.5 py-2.5 text-left text-xs leading-relaxed transition-colors cursor-pointer sm:text-sm ${
-                            showAsCorrect
-                              ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-100'
-                              : showAsWrong
-                                ? 'border-amber-500/60 bg-amber-500/12 text-amber-100'
-                                : 'border-slate-800 bg-[#080d17] text-slate-200 hover:border-sky-500/45 hover:bg-[#0e1728]'
-                          }`}
+                          onClick={onOpenProgress}
+                          className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-md border border-sky-300 dark:border-sky-500/40 bg-sky-50 dark:bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-800 dark:text-sky-200 transition-colors hover:bg-sky-100 dark:hover:bg-sky-500/25 cursor-pointer sm:self-center"
                         >
-                          <span className="mt-0.5 font-mono text-xs font-bold text-slate-400">
-                            {String.fromCharCode(65 + idx)}.
-                          </span>
-                          <span className="flex-1">
-                            <InlineMarkdown text={opt} />
-                          </span>
-                          {showAsCorrect && (
-                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                          )}
+                          <Lock className="h-3.5 w-3.5" />
+                          <span>Sblocca con Account</span>
                         </button>
-                      );
-                    })}
-                  </div>
-
-                  {selectedOption !== null && selectedOption !== quiz.correctIndex && (
-                    <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/35 bg-amber-500/8 px-3.5 py-2.5 text-xs leading-relaxed text-amber-200">
-                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-                      <span>
-                        <strong className="font-semibold text-amber-100">Riprova:</strong>{' '}
-                        <InlineMarkdown text={quiz.wrongHint} />
-                      </span>
+                      </div>
                     </div>
                   )}
 
                   {isCompleted && (
-                    <div className="space-y-3 rounded-lg border border-emerald-500/35 bg-[#091619] p-4">
-                      <div className="flex items-start gap-2.5 text-xs leading-relaxed text-emerald-100 sm:text-sm">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                    <div className="space-y-3 rounded-lg border border-emerald-300 dark:border-emerald-500/35 bg-white/90 dark:bg-[#091619] p-4">
+                      <div className="flex items-start gap-2.5 text-xs leading-relaxed text-emerald-950 dark:text-emerald-100 sm:text-sm">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                         <span>
                           <InlineMarkdown text={quiz.correctFeedback} />
                         </span>
@@ -562,13 +703,13 @@ export function TutorialView({
 
                       {unlockedHighlights.length > 0 && (
                         <div className="border-t border-emerald-500/20 pt-3 space-y-1.5">
-                          <div className="font-mono text-xs font-semibold text-emerald-300">
+                          <div className="font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                             Hai sbloccato
                           </div>
-                          <ul className="space-y-1 text-xs text-slate-200">
+                          <ul className="space-y-1 text-xs text-slate-800 dark:text-slate-200">
                             {unlockedHighlights.map((h) => (
                               <li key={h.label} className="flex items-center gap-2">
-                                <Unlock className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                                <Unlock className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                                 <span>{h.label}</span>
                               </li>
                             ))}
@@ -592,7 +733,7 @@ export function TutorialView({
                           <button
                             type="button"
                             onClick={() => onSelectLesson(nextLesson.index)}
-                            className="inline-flex items-center gap-2 rounded-md bg-emerald-400 px-3.5 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-emerald-300 cursor-pointer"
+                            className="inline-flex items-center gap-2 rounded-md bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-emerald-400 cursor-pointer"
                           >
                             <span>
                               Passa subito alla Lezione {String(nextLesson.index).padStart(2, '0')}
@@ -607,17 +748,17 @@ export function TutorialView({
               )}
 
               {/* Bottom prev/next lesson navigation */}
-              <footer className="flex flex-col gap-3 border-t border-slate-800/80 pt-6 sm:flex-row sm:items-center sm:justify-between">
+              <footer className="flex flex-col gap-3 border-t border-slate-200/90 dark:border-slate-800/80 pt-6 sm:flex-row sm:items-center sm:justify-between">
                 {prevLesson ? (
                   <button
                     type="button"
                     onClick={() => onSelectLesson(prevLesson.index)}
-                    className="flex items-center gap-2 rounded-lg border border-slate-800 bg-[#0e1420] px-4 py-3 text-left transition-colors hover:border-slate-600 hover:bg-[#131b2b] cursor-pointer"
+                    className="flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0e1420] px-4 py-3 text-left transition-colors hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-[#131b2b] cursor-pointer"
                   >
-                    <ChevronLeft className="h-4 w-4 shrink-0 text-slate-400" />
+                    <ChevronLeft className="h-4 w-4 shrink-0 text-slate-600 dark:text-slate-400" />
                     <div>
-                      <div className="text-[11px] text-slate-400">Lezione precedente</div>
-                      <div className="text-sm font-medium text-slate-100">{prevLesson.title}</div>
+                      <div className="text-[11px] text-slate-600 dark:text-slate-400">Lezione precedente</div>
+                      <div className="text-sm font-medium text-slate-900 dark:text-slate-100">{prevLesson.title}</div>
                     </div>
                   </button>
                 ) : (
@@ -643,17 +784,17 @@ export function TutorialView({
                     <button
                       type="button"
                       onClick={scrollToQuiz}
-                      className="flex items-center justify-end gap-2.5 rounded-lg border border-slate-800 bg-[#0c121e] px-4 py-3 text-right text-slate-400 transition-colors hover:border-sky-500/40 hover:text-slate-200 cursor-pointer"
+                      className="flex items-center justify-end gap-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0c121e] px-4 py-3 text-right text-slate-600 dark:text-slate-400 transition-colors hover:border-sky-400 dark:hover:border-sky-500/40 hover:text-slate-900 dark:hover:text-slate-200 cursor-pointer"
                     >
                       <div>
-                        <div className="text-[11px] text-amber-300/90">
+                        <div className="text-[11px] text-amber-700 dark:text-amber-300/90">
                           Completa la verifica sopra per sbloccare
                         </div>
-                        <div className="text-sm font-medium text-slate-300">
+                        <div className="text-sm font-medium text-slate-700 dark:text-slate-300">
                           Lez. {String(nextLesson.index).padStart(2, '0')} · {nextLesson.title}
                         </div>
                       </div>
-                      <Lock className="h-4 w-4 shrink-0 text-slate-500" />
+                      <Lock className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-500" />
                     </button>
                   )
                 ) : (
