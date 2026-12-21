@@ -1,0 +1,68 @@
+{
+  "entities": {
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Private per-user learning progression, Modalità Libera (unlockAll) preference, and Account-Exclusive learning perks (API bookmarks & Quiz Arena stats) for the PyBitEngine Academy documentation.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Authenticated Firebase user UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "completedLessons": {
+          "type": "array",
+          "description": "Sorted list of completed tutorial lesson indices (integers 0..20, max 21 entries)."
+        },
+        "completedGames": {
+          "type": "array",
+          "description": "List of completed progressive game project IDs (enum values: game-easy-stars, game-medium-labyrinth, game-hard-shadows; max 3 entries)."
+        },
+        "unlockAll": {
+          "type": "boolean",
+          "description": "Whether Modalità Libera (Sblocca tutto) is currently active for the user."
+        },
+        "bookmarkedApis": {
+          "type": "array",
+          "description": "Optional list of bookmarked PyBitEngine API identifiers (max 50 strings matching ^[A-Za-z_][A-Za-z0-9_]{0,80}$)."
+        },
+        "quizBestScore": {
+          "type": "integer",
+          "description": "Optional best percentage score achieved in the Account-Only Quiz Arena (integer 0..100)."
+        },
+        "quizSessionsCompleted": {
+          "type": "integer",
+          "description": "Optional total number of Quiz Arena sessions completed (integer 0..10000)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp recorded on initial creation (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated on every progress save."
+        }
+      },
+      "required": [
+        "uid",
+        "completedLessons",
+        "completedGames",
+        "unlockAll",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/userProgress/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProgress"
+      },
+      "description": "Owner-only document storing a signed-in user's completed tutorial lessons, completed game projects, unlockAll preference, and optional account-exclusive learning perks (API bookmarks and Quiz Arena stats). Contains zero PII."
+    }
+  }
+}

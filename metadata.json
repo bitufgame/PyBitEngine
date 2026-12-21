@@ -1,0 +1,6 @@
+{
+  "name": "PyBitEngine · Documentazione",
+  "description": "Documentazione completa e interattiva di PyBitEngine: tutti i 12 moduli, le 1.280 funzioni separate in NORMAL, MAX e BATCH, stati di default, esempi minimali e completi, e tutorial guidato.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

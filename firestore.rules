@@ -1,0 +1,179 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net — default deny everything unless explicitly matched below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // Validation Blueprint (Anti-Update-Gap + Total Array Guarding + Volumetric Bounds)
+    function isValidUserProgress(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'completedLessons',
+          'completedGames',
+          'unlockAll',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'completedLessons',
+          'completedGames',
+          'unlockAll',
+          'bookmarkedApis',
+          'quizBestScore',
+          'quizSessionsCompleted',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.completedLessons is list
+        && data.completedLessons.size() <= 21
+        && (data.completedLessons.size() == 0 || data.completedLessons[0] is int)
+        && data.completedLessons.hasOnly([
+          0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20
+        ])
+        && data.completedGames is list
+        && data.completedGames.size() <= 3
+        && (data.completedGames.size() == 0 || data.completedGames[0] is string)
+        && data.completedGames.hasOnly([
+          'game-easy-stars',
+          'game-medium-labyrinth',
+          'game-hard-shadows'
+        ])
+        && data.unlockAll is bool
+        && (!('bookmarkedApis' in data) || (
+          data.bookmarkedApis is list
+          && data.bookmarkedApis.size() <= 50
+          && (data.bookmarkedApis.size() == 0 || (
+            data.bookmarkedApis[0] is string
+            && data.bookmarkedApis[0].size() >= 1
+            && data.bookmarkedApis[0].size() <= 81
+            && data.bookmarkedApis[0].matches('^[A-Za-z_][A-Za-z0-9_]{0,80}$')
+          ))
+        ))
+        && (!('quizBestScore' in data) || (
+          data.quizBestScore is int
+          && data.quizBestScore >= 0
+          && data.quizBestScore <= 100
+        ))
+        && (!('quizSessionsCompleted' in data) || (
+          data.quizSessionsCompleted is int
+          && data.quizSessionsCompleted >= 0
+          && data.quizSessionsCompleted <= 10000
+        ))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Action helpers for /userProgress/{userId} updates
+    function isSyncProgressAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+        'completedLessons',
+        'completedGames',
+        'unlockAll',
+        'bookmarkedApis',
+        'quizBestScore',
+        'quizSessionsCompleted',
+        'updatedAt'
+      ]);
+    }
+
+    function isSyncPerksAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+        'bookmarkedApis',
+        'quizBestScore',
+        'quizSessionsCompleted',
+        'updatedAt'
+      ]);
+    }
+
+    function isToggleUnlockAllAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+        'unlockAll',
+        'updatedAt'
+      ]);
+    }
+
+    function isResetProgressAction() {
+      return incoming().completedLessons.size() == 0
+        && incoming().completedGames.size() == 0
+        && incoming().unlockAll == false
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'completedLessons',
+          'completedGames',
+          'unlockAll',
+          'bookmarkedApis',
+          'quizBestScore',
+          'quizSessionsCompleted',
+          'updatedAt'
+        ]);
+    }
+
+    // /userProgress/{userId} — strictly owner-only learning progression & perks (zero PII)
+    match /userProgress/{userId} {
+      allow get: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId);
+
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProgress(incoming(), userId)
+        && isOwner(userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProgress(incoming(), userId)
+        && isOwner(userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isToggleUnlockAllAction()
+          || isSyncPerksAction()
+          || isResetProgressAction()
+          || isSyncProgressAction()
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId);
+    }
+  }
+}
