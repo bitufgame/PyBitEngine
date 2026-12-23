@@ -103,7 +103,7 @@ export const ROADMAP_STAGES: RoadmapStageDefinition[] = [
     level: 1,
     title: 'Aprire la finestra e accendere DirectX 12',
     summary: 'Il punto di partenza obbligatorio di ogni programma PyBitEngine: crei la finestra Win32, avvii il motore grafico DX12 e lanci il loop nativo.',
-    whatYouLearn: 'Creare, rinominare e chiudere la finestra; inizializzare DX12 con colore di sfondo; avviare FDx12Loop e liberare le risorse.',
+    whatYouLearn: 'Creare, rinominare, cambiare cursore (`FWindowSetCursor`) e chiudere la finestra; inizializzare DX12 con colore di sfondo; avviare FDx12Loop e liberare le risorse.',
     modulesInvolved: ['PBE_WINDOW', 'PBE_DX12'],
     relatedLessonIndex: 1,
     relatedLessonLabel: 'Lezione 1 · Finestra e Schermo',
@@ -142,8 +142,8 @@ export const ROADMAP_STAGES: RoadmapStageDefinition[] = [
     order: 4,
     level: 2,
     title: 'Tastiera, Mouse ed Eventi Finestra',
-    summary: 'Ascolta l’utente in tempo reale senza bloccare il loop C: tasti premuti/rilasciati, clic sulla finestra, clic su un singolo widget e ridimensionamento.',
-    whatYouLearn: 'Collegare callback Python a tastiera (WASD, ESC, F11), clic/hover/rotellina del mouse, eventi su singoli oggetti e resize/perdita focus della finestra.',
+    summary: 'Ascolta l’utente in tempo reale senza bloccare il loop C: tasti premuti/rilasciati, clic sulla finestra, scorciatoie mouse/hover sui singoli widget (`FNewRectMouse*`, `FEventWidgetIsHovered`), polling mouse (`FEventMousePos`) e ridimensionamento.',
+    whatYouLearn: 'Collegare callback Python a tastiera (WASD, ESC, F11), clic/hover/rotellina del mouse, eventi tipizzati su singoli oggetti (Rect, Text, Sprite, MediaGif, Line), polling hit-test Z-parallasse e resize/perdita focus della finestra.',
     modulesInvolved: ['PBE_EVENT'],
     relatedLessonIndex: 5,
     relatedLessonLabel: 'Lezione 5 · Tastiera e Mouse',
@@ -210,8 +210,8 @@ export const ROADMAP_STAGES: RoadmapStageDefinition[] = [
     level: 3,
     title: 'Profondità 2.5D: Estrusione, Materiali, Normal Map e Y-Sort',
     summary: 'Trasforma una scena piatta in 2.5D: dai spessore ai muri e ai testi, attiva il materiale LIT che riceve la luce, ordina la profondità per altezza Y e usa la parallasse.',
-    whatYouLearn: 'Estrudere rettangoli/testi/sprite/linee/GIF, scegliere materiali LIT vs UNLIT, assegnare Normal Map e profondità Z, attivare Y-Sort e strati di parallasse.',
-    modulesInvolved: ['PBE_DX12', 'PBE_RECT', 'PBE_TEXT', 'PBE_SPRITE', 'PBE_LINE', 'PBE_MEDIA'],
+    whatYouLearn: 'Estrudere rettangoli/testi/sprite/linee/GIF, creare emettitori di particelle nativi (`PBE_PARTICLE`), usare Blend Mode (`PBE_BLEND_ADDITIVE`/`MULTIPLY`), Clip Rect (`FDx12ClipRect`), scegliere materiali LIT vs UNLIT, assegnare Normal Map e profondità Z, attivare Y-Sort e strati di parallasse.',
+    modulesInvolved: ['PBE_DX12', 'PBE_RECT', 'PBE_TEXT', 'PBE_SPRITE', 'PBE_LINE', 'PBE_MEDIA', 'PBE_PARTICLE'],
     relatedLessonIndex: 13,
     relatedLessonLabel: 'Lezione 13 · Profondità 2.5D e Parallasse',
     relatedWorkflowId: 'camera-hud-mouse',
@@ -222,8 +222,8 @@ export const ROADMAP_STAGES: RoadmapStageDefinition[] = [
     order: 10,
     level: 3,
     title: 'Illuminazione Dinamica 2D e Ombre Morbide PCF',
-    summary: 'Accendi l’ambiente di luce HDR, posiziona lampade puntiformi o torce direzionali e fai proiettare ombre morbide realistiche da muri, sprite e linee.',
-    whatYouLearn: 'Attivare FDx12SetLighting, creare PointLight e SpotLight, abilitare FDx12SetShadows e agganciare i Shadow Blocker agli ostacoli della scena.',
+    summary: 'Accendi l’ambiente di luce HDR (anche in spazio lineare `PBE_COLORSPACE_LINEAR`), posiziona lampade puntiformi o torce direzionali e fai proiettare ombre morbide realistiche da muri, sprite e linee.',
+    whatYouLearn: 'Attivare FDx12SetLighting, impostare spazio colore sRGB/Linear (`FDx12SetColorSpace`), creare PointLight e SpotLight, abilitare FDx12SetShadows, agganciare i Shadow Blocker e pulire luci/ombre nei cambi livello.',
     modulesInvolved: ['PBE_DX12', 'PBE_LINE'],
     relatedLessonIndex: 14,
     relatedLessonLabel: 'Lezione 14 · Luci Dinamiche e Ombre',
@@ -235,9 +235,9 @@ export const ROADMAP_STAGES: RoadmapStageDefinition[] = [
     order: 11,
     level: 3,
     title: 'Riflessi Planari (Acqua/Specchi) e Post-Processing GPU',
-    summary: 'Completa la resa cinematografica con superfici riflettenti in tempo reale, bagliore neon HDR (Bloom) e Tone Mapping ACES.',
-    whatYouLearn: 'Configurare pannelli riflettenti con increspature d’acqua, collegare riflessi alle linee, tarare soglia/raggio del Bloom e scegliere il Tone Mapping.',
-    modulesInvolved: ['PBE_DX12', 'PBE_LINE'],
+    summary: 'Completa la resa cinematografica con superfici riflettenti in tempo reale, particelle additive con bagliore neon HDR (Bloom), TimeScale slow-motion e Tone Mapping ACES.',
+    whatYouLearn: 'Configurare pannelli riflettenti con increspature d’acqua, collegare riflessi alle linee, tarare soglia/raggio del Bloom, controllare `FDx12SetTimeScale` e scegliere il Tone Mapping.',
+    modulesInvolved: ['PBE_DX12', 'PBE_LINE', 'PBE_PARTICLE'],
     relatedLessonIndex: 15,
     relatedLessonLabel: 'Lezione 15 · Acqua, Bloom e Tone Mapping',
     relatedWorkflowId: 'text-lighting',
@@ -247,9 +247,9 @@ export const ROADMAP_STAGES: RoadmapStageDefinition[] = [
     id: 'stage-12-world-overlay',
     order: 12,
     level: 3,
-    title: 'Orbite, Catene Cross-Tipo e Finestre Trasparenti Overlay',
-    summary: 'Combina effetti avanzati di movimento nativo tra entità diverse (satelliti, serpenti, scie) e crea widget o overlay trasparenti sopra il desktop Windows.',
-    whatYouLearn: 'Far orbitare oggetti di tipo diverso (FWorldOrbit in radianti/s), costruire catene/scie (FWorldChain*) e ritagliare zone trasparenti verso il desktop.',
+    title: 'Orbite, Gerarchie Parent-Child, Raycast e Finestre Overlay',
+    summary: 'Combina effetti avanzati cross-tipo (orbite in gradi/radianti, gerarchie `FWorldAttach`, catene, query spaziali e `FWorldRaycast`) e crea finestre trasparenti, opache o multi-monitor.',
+    whatYouLearn: 'Agganciare oggetti figli (`FWorldAttach`), interrogare l’area di gioco (`FWorldQueryCircle`/`FWorldRaycast`), far orbitare entità (`FWorldOrbitDeg`), costruire catene (`FWorldChain*`) e gestire trasparenza/opacità finestra.',
     modulesInvolved: ['PBE_WORLD', 'PBE_WINDOW'],
     relatedLessonIndex: 16,
     relatedLessonLabel: 'Lezione 16 · Orbite, Catene e Overlay',
@@ -263,9 +263,9 @@ export const ROADMAP_STAGES: RoadmapStageDefinition[] = [
     order: 13,
     level: 4,
     title: 'NORMAL · BATCH: Migliaia di oggetti con liste Python',
-    summary: 'Il primo gradino verso le alte prestazioni: resti nella corsia sicura F* con liste Python ma invii migliaia di rettangoli, sprite o linee in una sola chiamata C.',
-    whatYouLearn: 'Usare i generatori FPack* (griglie, ID, palette) e le chiamate F*Batch / F*BatchRange per ridurre drasticamente il numero di chiamate tra Python e DLL.',
-    modulesInvolved: ['PBE_PACK', 'PBE_RECT', 'PBE_TEXT', 'PBE_SPRITE', 'PBE_LINE', 'PBE_MEDIA'],
+    summary: 'Il primo gradino verso le alte prestazioni: resti nella corsia sicura F* con liste Python ma invii migliaia di rettangoli, sprite, linee o vincoli World in una sola chiamata C.',
+    whatYouLearn: 'Usare i generatori FPack* (griglie, ID, palette) e le chiamate F*Batch / F*BatchRange (inclusi BlendBatch, ClipBatch, VisibleBatch, CollisionMaskBatch e FWorldAttachBatch).',
+    modulesInvolved: ['PBE_PACK', 'PBE_RECT', 'PBE_TEXT', 'PBE_SPRITE', 'PBE_LINE', 'PBE_MEDIA', 'PBE_WORLD'],
     relatedLessonIndex: 17,
     relatedLessonLabel: 'Lezione 17 · Batch e Generatori PBE_PACK',
     relatedWorkflowId: null,
@@ -277,7 +277,7 @@ export const ROADMAP_STAGES: RoadmapStageDefinition[] = [
     level: 4,
     title: 'MAX: Puntatori Diretti DLL (ABI C senza wrapper)',
     summary: 'Salta del tutto i wrapper Python F*: chiami direttamente i puntatori ctypes della DLL C passando tutti i parametri posizionali obbligatori, senza default.',
-    whatYouLearn: 'Quando sostituire F* con il puntatore MAX corrispondente (Window, Dx12*, Rect*, Text*, Sprite*, Line*, Media*, Audio*, Event*, World*) rispettando i tipi C.',
+    whatYouLearn: 'Quando sostituire F* con il puntatore MAX corrispondente (Window, Dx12*, Rect*, Text*, Sprite*, Tilemap*, Line*, Media*, Particle*, Audio*, Event*, World*) rispettando i tipi C.',
     modulesInvolved: [
       'PBE_WINDOW',
       'PBE_DX12',
@@ -286,6 +286,7 @@ export const ROADMAP_STAGES: RoadmapStageDefinition[] = [
       'PBE_SPRITE',
       'PBE_LINE',
       'PBE_MEDIA',
+      'PBE_PARTICLE',
       'PBE_AUDIO',
       'PBE_EVENT',
       'PBE_WORLD',
@@ -332,7 +333,7 @@ export const MODULE_STUDY_GUIDE: Record<
 > = {
   PBE_WINDOW: {
     startHereTip:
-      'Inizia sempre da FWindow e FWindowClose. Passa poi alle proprietà di titolo/dimensione, lascia la trasparenza overlay per il Livello 3 e i puntatori MAX per ultimo.',
+      'Inizia sempre da FWindow e FWindowClose. Passa poi alle proprietà di titolo/dimensione e al cursore Win32 (`FWindowSetCursor`, `FWindowResetCursor`), lascia la trasparenza overlay per il Livello 3 e i puntatori MAX per ultimo.',
     prerequisiteHint: 'Nessun prerequisito: è il primo modulo da aprire in ogni progetto.',
   },
   PBE_DX12: {
@@ -362,33 +363,38 @@ export const MODULE_STUDY_GUIDE: Record<
   },
   PBE_MEDIA: {
     startHereTip:
-      'Impara prima a caricare e riprodurre una GIF (FMediaGif* + playback). Poi sposta/anima/aggiungi collider, passa a estrusione/materiali 2.5D e infine alle corsie Batch/MAX.',
-    prerequisiteHint: 'Richiede FDx12Init e un asset GIF valido su disco.',
+      'Impara prima GIF/APNG/WebP (`FMediaGifLoad`, `FMediaAnimLoad`) e Video Media Foundation (`FMediaVideoLoad`, `FMediaVideoSprite`, `FMediaVideoPlay`). Poi aggiungi animazioni, collider, materiali 2.5D e corsie Batch/MAX.',
+    prerequisiteHint: 'Richiede FDx12Init e un asset GIF, APNG/WebP o MP4/WMV su disco.',
+  },
+  PBE_PARTICLE: {
+    startHereTip:
+      'Crea un emettitore con `FParticleEmitterCreate`, configura cono/velocità/colore/dimensione (`FParticleEmitterConfig`, `Color`, `Size`, `Gravity`), scegli `PBE_BLEND_ADDITIVE` e lancia `FParticleEmitterStart` o `FParticleEmitterBurst`.',
+    prerequisiteHint: 'Richiede FDx12Init attivo; si integra automaticamente con Camera 2D, Z-order, TimeScale e Bloom.',
   },
   PBE_AUDIO: {
     startHereTip:
-      'Segui sempre la sequenza: FAudioInit → FAudioLoadMp3/Wav → FAudioStart o FAudioPlayOneShot → controllo volume/pan → FAudioShutdown in chiusura. I puntatori MAX sono identici ma senza default.',
-    prerequisiteHint: 'Indipendente da DX12: puoi inizializzarlo subito all’avvio del gioco.',
+      'Segui la sequenza: `FAudioInit` → `FAudioLoadWav`/`Mp3` o `FAudioStreamOpen` (per musica da disco) → `FAudioBusVolume` (4 bus: Master/Music/SFX/UI) → `FAudioPlayOneShotEx` / `FAudioSetSpatial` / `FAudioFadeTo` → `FAudioShutdown`.',
+    prerequisiteHint: 'Indipendente da DX12: supporta anche recovery automatico (`FAudioIsLost` / `FAudioRecover`).',
   },
   PBE_EVENT: {
     startHereTip:
-      'Inizia con FNewKeyEvent (tastiera) e FNewMouseEvent (mouse finestra), poi gli eventi su singoli widget e il resize finestra. I puntatori MAX servono solo in codice C-style puro.',
+      'Inizia con `FNewKeyEvent`, `FNewMouseEvent` e `FEventMousePos`, poi widget mouse (`FNewRectMouse*`), testo Unicode (`FNewCharEvent`), Drag&Drop (`FNewDropFileEvent`), Gamepad XInput (`FNewGamepadButtonEvent`), Raw Mouse FPS e `FNewWindowCloseEvent`.',
     prerequisiteHint: 'Richiede una finestra (win) valida; registra gli eventi PRIMA di chiamare FDx12Loop.',
   },
   PBE_WORLD: {
     startHereTip:
-      'Inizia con FWorldIntersects per testare collisioni tra oggetti di tipo diverso (es. Rect vs Sprite). Poi usa FWorldOrbit (in radianti/s!) e FWorldChain* per orbite e scie, infine MAX.',
+      'Inizia con `FWorldIntersects`, `FWorldQueryCircle` e `FWorldRaycast` per collisioni e raggi cross-tipo. Poi usa `FWorldAttach` per gerarchie parent-child, `FWorldOrbitDeg` per orbite in gradi e `FWorldChain*` per catene.',
     prerequisiteHint: 'Collega entità già create in PBE_RECT, PBE_TEXT, PBE_SPRITE, PBE_LINE o PBE_MEDIA.',
   },
   PBE_PACK: {
     startHereTip:
-      'È un modulo da Livello 4 (Esperto): parti dai generatori NORMAL·BATCH (FPack*) con liste Python, poi passa agli allocatori New* e ai generatori SIMD Pack* su buffer C.',
-    prerequisiteHint: 'Serve solo quando usi funzioni Batch (F*Batch o *BatchRangeXYFast).',
+      'È un modulo da Livello 4 (Esperto): parti dai generatori NORMAL·BATCH (`FPack*`) e dal wrapper sicuro RAII `FPackAlignedBuffer`, poi passa agli allocatori `New*` e ai generatori SIMD `Pack*` su buffer C.',
+    prerequisiteHint: 'Serve solo quando usi funzioni Batch (`F*Batch` o `*BatchRangeXYFast`) o buffer allineati.',
   },
   PBE_COMMON: {
     startHereTip:
-      'Modulo helper di basso livello (Livello 4): fornisce conversioni rapide di array verso tipi C contigui per alimentare le corsie MAX·BATCH.',
-    prerequisiteHint: 'Usato insieme a PBE_PACK e alle chiamate MAX·BATCH.',
+      'Include gli orchestratori globali di scena/memoria (`FSceneClear`, `FEngineMemoryTrim`, `FEngineMemoryReport`, `FSceneBeginTag`/`FreeTag`) e gli helper `Pack*` per le corsie Batch/MAX.',
+    prerequisiteHint: 'Sempre disponibile come namespace condiviso di costanti e utility globali.',
   },
 };
 
@@ -400,11 +406,12 @@ const MODULE_ORDER_RANK: Record<string, number> = {
   PBE_SPRITE: 5,
   PBE_LINE: 6,
   PBE_MEDIA: 7,
-  PBE_AUDIO: 8,
-  PBE_EVENT: 9,
-  PBE_WORLD: 10,
-  PBE_PACK: 11,
-  PBE_COMMON: 12,
+  PBE_PARTICLE: 8,
+  PBE_AUDIO: 9,
+  PBE_EVENT: 10,
+  PBE_WORLD: 11,
+  PBE_PACK: 12,
+  PBE_COMMON: 13,
 };
 
 /**
@@ -470,29 +477,40 @@ export function classifyFunctionToStage(fn: PbeFunction): {
   }
 
   if (fn.module === 'PBE_WORLD') {
-    if (fn.group === 'Intersezioni Universali' || /Intersects/i.test(fn.name)) {
+    if (
+      fn.group === 'Intersezioni Universali' ||
+      fn.group === 'Query Spaziali & Raycast' ||
+      /Intersects|Query|Raycast/i.test(fn.name)
+    ) {
       return { stageId: 'stage-07-collisions-hittest', level: 2 };
     }
     return { stageId: 'stage-12-world-overlay', level: 3 };
   }
 
+  if (fn.module === 'PBE_PARTICLE') {
+    if (/Memory|Limit|Reserve|Tag|ClearAll/i.test(fn.name)) {
+      return { stageId: 'stage-16-max-batch-profiler', level: 4 };
+    }
+    return { stageId: 'stage-09-25d-extrude-ysort', level: 3 };
+  }
+
   if (fn.module === 'PBE_DX12') {
-    if (fn.group === 'Ciclo Vita e Frame') {
+    if (fn.group === 'Ciclo Vita e Frame' || fn.group === 'Recovery GPU') {
       if (fn.dimension === '2.5d' || /YSort/i.test(fn.name)) {
         return { stageId: 'stage-09-25d-extrude-ysort', level: 3 };
       }
       return { stageId: 'stage-01-window-dx12', level: 1 };
     }
-    if (fn.group === 'Camera 2D e Parallasse') {
+    if (fn.group === 'Camera 2D e Parallasse' || fn.group === 'Clip Rect (Scissor)' || fn.group === 'Tempo & Slow-Motion') {
       if (fn.dimension === '2.5d' || /Parallax/i.test(fn.name)) {
         return { stageId: 'stage-09-25d-extrude-ysort', level: 3 };
       }
       return { stageId: 'stage-08-camera-hud-space', level: 2 };
     }
-    if (fn.group === 'Illuminazione 2D' || fn.group === 'Ombre 2D e Blocker') {
+    if (fn.group === 'Illuminazione 2D' || fn.group === 'Ombre 2D e Blocker' || fn.group === 'Spazio Colore HDR' || /LightsClear|ShadowsClear/i.test(fn.name)) {
       return { stageId: 'stage-10-lighting-shadows', level: 3 };
     }
-    if (fn.group === 'Riflessi Planari' || fn.group === 'Post-Processing GPU') {
+    if (fn.group === 'Riflessi Planari' || fn.group === 'Post-Processing GPU' || /ReflectionsClear/i.test(fn.name)) {
       return { stageId: 'stage-11-reflections-bloom', level: 3 };
     }
     return { stageId: 'stage-09-25d-extrude-ysort', level: 3 };
@@ -518,7 +536,7 @@ export function classifyFunctionToStage(fn: PbeFunction): {
   if (/^(FRectZ|FTextZ)$/.test(fn.name)) {
     return { stageId: 'stage-02-rect-text-basics', level: 1 };
   }
-  if (/^(FSpriteZ|FLineZ)$/.test(fn.name)) {
+  if (/^(FSpriteZ|FLineZ|FTilemapZ)$/.test(fn.name)) {
     return { stageId: 'stage-03-sprite-line-basics', level: 1 };
   }
   if (fn.name === 'FMediaGifZ') {
@@ -534,13 +552,13 @@ export function classifyFunctionToStage(fn: PbeFunction): {
   }
 
   // Level 2 · Animations, Collisions, and Space (WORLD/HUD)
-  if (fn.group === 'Animazioni Native') {
+  if (fn.group === 'Animazioni Native' || fn.group === 'Easing & Callback Animazioni') {
     return { stageId: 'stage-06-native-animations', level: 2 };
   }
-  if (fn.group === 'Collisioni e Hit-Test') {
+  if (fn.group === 'Collisioni e Hit-Test' || fn.group === 'Maschere Collisione (Layer/Mask)') {
     return { stageId: 'stage-07-collisions-hittest', level: 2 };
   }
-  if (/Space$|Layer$/i.test(fn.name)) {
+  if (/Space$|Layer$|Clip$/i.test(fn.name)) {
     return { stageId: 'stage-08-camera-hud-space', level: 2 };
   }
 
@@ -571,6 +589,9 @@ export function getFunctionLearningRank(fn: PbeFunction): number {
     FNewWinTitle: 3,
     FNewWinSize: 4,
     FNewWinPos: 5,
+    FWindowSetCursor: 6,
+    FWindowResetCursor: 7,
+    FWindowGetCursor: 8,
     FDx12Init: 1,
     FDx12Loop: 2,
     FDx12Free: 3,
@@ -628,8 +649,14 @@ export function getFunctionLearningRank(fn: PbeFunction): number {
     FNewKeyEvent: 1,
     FNewMouseEvent: 2,
     FNewMouseMoveEvent: 3,
-    FNewWidgetMouseEvent: 4,
-    FNewRectWindowEvent: 5,
+    FEventMousePos: 4,
+    FNewWidgetMouseEvent: 5,
+    FNewRectMouseEvent: 6,
+    FNewRectMouseEnterEvent: 7,
+    FNewRectMouseLeaveEvent: 8,
+    FEventWidgetHitTest: 9,
+    FEventWidgetIsHovered: 10,
+    FNewRectWindowEvent: 11,
     FDx12CameraMove: 1,
     FDx12CameraLookAt: 2,
     FDx12CameraZoom: 3,
@@ -674,6 +701,7 @@ export function getFunctionLearningRank(fn: PbeFunction): number {
     'Contenuto e Contatori': 25,
     'Riproduzione e Stato': 25,
     'Proprietà Finestra': 28,
+    'Cursore del Mouse': 32,
     'Trasformazioni e Geometria': 30,
     'Aspetto, Stile e Colore': 35,
     'Mixaggio e Stereo': 35,

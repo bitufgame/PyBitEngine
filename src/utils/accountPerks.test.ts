@@ -20,10 +20,10 @@ import type { PbeCatalog } from '../types/catalog';
 const catalog = catalogJson as unknown as PbeCatalog;
 
 describe('Account-only learning perks (Palestra Quiz, Bookmarks, Study Notes, Mastery)', () => {
-  it('provides 39 C-verified Pro quizzes, 21 lesson quizzes (60 base), and 1,280 per-function quizzes (1,340 total) with balanced correctIndex', () => {
-    assert.equal(BONUS_PRO_QUIZZES.length, 39);
-    assert.equal(getAllArenaQuestions().length, 60);
-    assert.equal(getAllArenaQuestions(catalog.functions).length, 1340);
+  it('provides 60 C-verified Pro quizzes, 21 lesson quizzes (81 base), and 1,891 per-function quizzes (1,972 total) with balanced correctIndex', () => {
+    assert.equal(BONUS_PRO_QUIZZES.length, 60);
+    assert.equal(getAllArenaQuestions().length, 81);
+    assert.equal(getAllArenaQuestions(catalog.functions).length, 1972);
 
     const dist = [0, 0, 0];
     for (const q of BONUS_PRO_QUIZZES) {
@@ -31,7 +31,7 @@ describe('Account-only learning perks (Palestra Quiz, Bookmarks, Study Notes, Ma
       assert.ok(q.explanation.length > 20);
       dist[q.correctIndex]++;
     }
-    assert.ok(dist[0] >= 11 && dist[1] >= 11 && dist[2] >= 11, `Unbalanced bonus quiz answers: ${dist}`);
+    assert.ok(dist[0] >= 18 && dist[1] >= 18 && dist[2] >= 18, `Unbalanced bonus quiz answers: ${dist}`);
   });
 
   it('builds deterministic filtered quiz decks without duplicates across categories, modules, guest slice, and search', () => {

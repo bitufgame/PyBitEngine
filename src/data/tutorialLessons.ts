@@ -68,13 +68,14 @@ export const TUTORIAL_LESSONS: TutorialLesson[] = [
           '**ID di un oggetto**: è un numero intero scelto da te (es. `1` per il giocatore, `100` per un muro, `900` per il punteggio). Ogni volta che vuoi spostare, colorare o nascondere quell’oggetto, passi lo stesso numero ID.',
           '**Flag (interruttori con nome)**: è una parola in maiuscolo (come `PBE_WINDOWED` o `SPRITE_FLIP_X`) che accende o spegne un’opzione. Impareremo a usarli e combinarli con `|` e `&` un passo alla volta, senza nulla da imparare a memoria.',
           '**Funzioni `F*`**: tutte le funzioni principali iniziano con la lettera `F` (`FWindow`, `FRect`, `FSprite`, `FText`). Sono chiare, sicure e bastano per costruire giochi completi. Le varianti esperte per 100.000+ oggetti le vedremo solo alla fine del corso.',
+          '**Valori di ritorno (come sapere se ha funzionato)**: i moduli di scena (`PBE_RECT`, `PBE_TEXT`, `PBE_SPRITE`, `PBE_LINE`, `PBE_AUDIO`, `PBE_MEDIA`, `PBE_WORLD`) restituiscono **`0` (`PBE_OK`) = tutto ok** e numeri negativi per errore; **`PBE_DX12`** invece usa **`1` = ok / `0` = errore**; **`PBE_WINDOW`** usa **`0` = ok / `> 0` = errore Windows**; le domande (`*Exists`, `*HitTest`) restituiscono **`True` / `False`**.',
         ],
       },
       {
         type: 'callout',
         tone: 'info',
         title: 'Da zero a esperto, una lezione alla volta',
-        text: 'Questo percorso in 21 lezioni copre tutti i 12 moduli della libreria e ti guida passo passo fino alla costruzione di giochi veri (proporzioni multi-PC, menu, stati, salvataggi, game feel, collisioni, audio, telecamera, luci 2.5D, acqua riflettente e ottimizzazione estrema). Passa alla Lezione 1 per iniziare!',
+        text: 'Questo percorso in 21 lezioni copre tutti i 13 moduli della libreria (incluso il nuovo motore particellare nativo PBE_PARTICLE, Tilemap, Raycast, Audio Pro e Video) e ti guida passo passo fino alla costruzione di giochi veri. Passa alla Lezione 1 per iniziare!',
       },
     ],
   },
@@ -93,6 +94,10 @@ export const TUTORIAL_LESSONS: TutorialLesson[] = [
       'FNewWinSize',
       'FNewWinPos',
       'FNewWinFlags',
+      'FWindowSetCursor',
+      'FWindowSetCursorFile',
+      'FWindowGetCursor',
+      'FWindowResetCursor',
       'FWindowClose',
     ],
     relatedModules: ['PBE_WINDOW'],
@@ -168,6 +173,36 @@ FNewWinTitle(window, "Livello 1")
 FNewWinPos(window, 120, 80)
 FNewWinSize(window, 1280, 720)
 FNewWinFlags(window, PBE_GAME_FULLSCREEN)`,
+      },
+      { type: 'heading', text: 'Cambiare il cursore del mouse sulla finestra (`PBE_CURSOR_*`)' },
+      {
+        type: 'paragraph',
+        text: 'Quando il giocatore passa su un pulsante, mira un bersaglio o attende un caricamento, puoi cambiare subito la freccetta del mouse con `FWindowSetCursor(window, preset)` usando una costante `PBE_CURSOR_*` (es. `PBE_CURSOR_HAND`, `PBE_CURSOR_CROSS`, `PBE_CURSOR_IBEAM`, `PBE_CURSOR_WAIT`, `PBE_CURSOR_NONE`) oppure un nome comodo come `"hand"` o `"cross"`. Per un cursore personalizzato usa `FWindowSetCursorFile(window, "assets/mirino.cur")`, e per tornare alla freccia standard chiama `FWindowResetCursor(window)`.',
+      },
+      {
+        type: 'code',
+        label: 'Python · Cursore di sistema, file .cur/.ani e lettura sicura',
+        code: `from PyBitEngine import (
+    FWindowSetCursor, FWindowSetCursorFile, FWindowGetCursor, FWindowResetCursor,
+    PBE_CURSOR_HAND, PBE_CURSOR_ARROW,
+)
+
+# Cambia in manina cliccabile (accetta costante PBE_CURSOR_* o stringa "hand")
+FWindowSetCursor(window, PBE_CURSOR_HAND)
+
+# Carica un cursore personalizzato .cur o .ani (con fallback automatico)
+FWindowSetCursorFile(window, "assets/mirino.cur")
+
+# Leggi il cursore attivo: confronta SEMPRE con "is None" (perché PBE_CURSOR_ARROW vale 0!)
+cur = FWindowGetCursor(window)
+if cur is not None and cur != PBE_CURSOR_ARROW:
+    FWindowResetCursor(window)`,
+      },
+      {
+        type: 'callout',
+        tone: 'warn',
+        title: 'Attenzione: PBE_CURSOR_ARROW vale 0 — usa sempre "is None"!',
+        text: 'In Python lo `0` è considerato falso in `if not cur:`. Siccome la freccia standard `PBE_CURSOR_ARROW` vale `0`, scrivi **sempre** `if cur is None:` per controllare se `FWindowGetCursor(window)` ha fallito, e `if err != 0:` per i codici di `FWindowSetCursor` (`0` = tutto ok su `PBE_WINDOW`).',
       },
       {
         type: 'callout',
@@ -361,6 +396,7 @@ if FRectExists(PLAYER):
       'FTextCounterAdd',
       'FSpriteLoad',
       'FSprite',
+      'FSpriteTex',
       'FSpriteSize',
       'FSpriteZ',
       'FSpriteFlags',
@@ -407,24 +443,29 @@ FTextZ(21, 920)
 FTextCounter(21, "Punti: {}", value=0)
 FTextCounterAdd(21, 10)  # sullo schermo ora appare "Punti: 10"`,
       },
-      { type: 'heading', text: 'Immagini (Sprite) e Sprite Sheet (FSpriteCrop)' },
+      { type: 'heading', text: 'Immagini (Sprite): `FSprite` diretto vs `FSpriteLoad` + `FSpriteTex` e Sprite Sheet' },
       {
         type: 'paragraph',
-        text: 'Per usare un’immagine servono **due passi**: la carichi una volta in memoria con `FSpriteLoad("percorso.png")` (che ti dà un codice `texture`), poi la disegni con `FSprite(id, x, y, texture)`. Nei giochi 2D veri spesso tutti i fotogrammi di un personaggio stanno in un’unica immagine a griglia (**Sprite Sheet**): con `FSpriteCrop(id, x, y, w, h)` ritagli il singolo rettangolo in pixel da mostrare, e con `FSpriteSetTex` puoi anche cambiare completamente immagine al volo.',
+        text: 'Ci sono **due modi** per disegnare un’immagine e distinguerli subito ti evita un errore molto comune: per un’immagine singola puoi usare direttamente `FSprite(id, x, y, "assets/sfondo.png")`. Se invece vuoi **riutilizzare la stessa immagine per molti oggetti** (es. 50 monete, 20 nemici o uno **Sprite Sheet** a griglia), caricala **una volta sola** con `tex = FSpriteLoad("assets/hero_sheet.png")` e crea gli sprite passando l’ID numerico `tex` a **`FSpriteTex(id, x, y, tex)`**! Poi con `FSpriteCrop(id, x, y, w, h)` ritagli il singolo fotogramma in pixel e con `FSpriteSetTex` cambi immagine al volo.',
       },
       {
         type: 'code',
-        label: 'Python · Caricare Sprite, livello Z, ritagliare uno Sprite Sheet e cambiare texture',
+        label: 'Python · FSprite diretto vs FSpriteLoad + FSpriteTex e Sprite Sheet',
         code: `from PyBitEngine import (
-    FSpriteLoad, FSprite, FSpriteSize, FSpriteZ, FSpriteCrop, FSpriteSetTex, FSpriteUnload,
+    FSprite, FSpriteLoad, FSpriteTex, FSpriteSize, FSpriteZ, FSpriteCrop, FSpriteSetTex, FSpriteUnload,
 )
 
+# Modo A (rapido, 1 immagine unica): passi direttamente il percorso del file PNG
+FSprite(29, 0, 0, "assets/sky.png", 1280, 720)
+FSpriteZ(29, -100)
+
+# Modo B (consigliato per personaggi, nemici e Sprite Sheet): carichi 1 volta, disegni con FSpriteTex
 sheet = FSpriteLoad("assets/hero_sheet.png")
 alt_tex = FSpriteLoad("assets/hero_hurt.png")
 if sheet < 0:
     raise RuntimeError("Immagine non trovata: controlla il percorso")
 
-FSprite(30, 180, 120, sheet)
+FSpriteTex(30, 180, 120, sheet)
 FSpriteSize(30, w=96, h=96)
 FSpriteZ(30, 10)  # sopra sfondi (Z < 0) e sotto l'HUD (Z >= 900)
 
@@ -465,20 +506,24 @@ FSpriteFlags(30, SPRITE_FLIP_X, 0)
 both = SPRITE_FLIP_X | SPRITE_NEAREST
 FSpriteFlags(30, both, both)`,
       },
-      { type: 'heading', text: 'Linee vettoriali, tratteggi e laser sfumati (FLine)' },
+      { type: 'heading', text: 'Linee vettoriali, opzioni `keyword-only`, tratteggi e laser sfumati (`FLine`)' },
       {
         type: 'paragraph',
-        text: 'Con `FLine` passi una lista Python di punti `(x, y)`: 2 punti disegnano un segmento dritto, 3 o 4 punti una curva morbida, più di 4 punti una spezzata. Puoi impostarne il livello con `FLineZ`, renderla tratteggiata con `FLineDash` (es. mira o percorso) o sfumata con `FLineGradient` (es. raggio laser!).',
+        text: 'Con `FLine` passi una lista Python di punti `(x, y)`: 2 punti disegnano un segmento dritto, 3 o 4 punti una curva morbida, più di 4 punti una spezzata. Nota importante sulla firma: le opzioni di stile `cap=`, `join=`, `miter_limit=`, `tolerance=` e `closed=` vengono dopo `*` (**keyword-only**), quindi vanno scritte **sempre per nome** (es. `cap=PBE_LINE_CAP_ROUND`, `closed=True`). Puoi anche impostare il livello con `FLineZ`, renderla tratteggiata con `FLineDash` o sfumata con `FLineGradient`!',
       },
       {
         type: 'code',
-        label: 'Python · Linea con sfumatura laser, livello Z, colore, visibilità e tratteggio',
+        label: 'Python · Linea con stile keyword-only, sfumatura laser, livello Z e tratteggio',
         code: `from PyBitEngine import (
     FLine, FLineColor, FLineZ, FLineHide, FLineShow, FLineDash, FLineGradient,
+    PBE_LINE_CAP_ROUND, PBE_LINE_JOIN_ROUND,
 )
 
-# Linea base da (80, 320) a (380, 320), spessa 6 pixel
-FLine(40, [(80, 320), (380, 320)], width=6.0, color=(0.2, 0.9, 1.0, 1.0))
+# Linea base da (80, 320) a (380, 320), spessa 6 px (cap/join/closed sempre per nome!)
+FLine(
+    40, [(80, 320), (380, 320)], width=6.0, color=(0.2, 0.9, 1.0, 1.0),
+    cap=PBE_LINE_CAP_ROUND, join=PBE_LINE_JOIN_ROUND, closed=False,
+)
 FLineZ(40, 10)  # sempre visibile sopra pavimenti (Z < 0)
 
 # Puoi cambiare colore o spegnere/riaccendere un laser al volo:
@@ -497,7 +542,7 @@ FLineDash(41, [12.0, 6.0], offset=0.0)`,
         type: 'callout',
         tone: 'info',
         title: 'Buona abitudine per le prestazioni (Livello 1)',
-        text: 'Chiama **`FSpriteLoad` una sola volta all’avvio del gioco** e riutilizza lo stesso codice `texture` per tutti i nemici o monete uguali (così l’immagine entra in memoria video una volta sola!). Per punteggi e timer numerici preferisci `FTextCounter` + `FTextCounterAdd` al posto di ricostruire stringhe continuamente.',
+        text: 'Quando molti nemici o monete usano la stessa immagine, chiama **`FSpriteLoad` una sola volta all’avvio** e disegnali con `FSpriteTex` (così l’immagine entra in memoria video una volta sola!). Per punteggi e timer numerici preferisci `FTextCounter` + `FTextCounterAdd` al posto di ricostruire stringhe continuamente.',
       },
     ],
   },
@@ -523,8 +568,15 @@ FLineDash(41, [12.0, 6.0], offset=0.0)`,
       'FNewWidgetMouseEvent',
       'FNewWidgetMouseEnterEvent',
       'FNewWidgetMouseLeaveEvent',
+      'FNewRectMouseEvent',
+      'FNewRectMouseEnterEvent',
+      'FNewRectMouseLeaveEvent',
+      'FEventMousePos',
+      'FEventWidgetIsHovered',
+      'FEventWidgetHitTest',
       'FNewWindowEvent',
       'FRemoveEvent',
+      'FRemoveWindowEvents',
     ],
     relatedModules: ['PBE_EVENT'],
     blocks: [
@@ -576,41 +628,62 @@ FNewWindowEvent(WINDOW_RESIZE, window, ridimensiona)
 # Se un giorno vuoi disattivare un evento registrato:
 FRemoveEvent(ev_esc)`,
       },
-      { type: 'heading', text: 'Creare un vero pulsante di menu con effetto Hover!' },
+      { type: 'heading', text: 'Pulsanti di menu con Hover, Cursore Mano e Scorciatoie Tipizzate' },
       {
         type: 'paragraph',
-        text: 'Nei giochi veri, quando passi col mouse sopra un pulsante («GIOCA», «ESCI»), il pulsante cambia colore e si attiva al clic. Con PyBitEngine ti bastano tre righe sul rettangolo del pulsante (`BTN_PLAY = 10`):',
+        text: 'Quando passi col mouse sopra un pulsante («GIOCA», «ESCI»), puoi illuminarlo e trasformare il puntatore in una manina (`PBE_CURSOR_HAND`). Oltre alla forma generica `FNewWidgetMouse*Event(PBE_WIDGET_RECT, id, ...)`, PyBitEngine offre le **scorciatoie tipizzate** ancora più corte per ogni tipo (`FNewRectMouseEnterEvent`, `FNewRectMouseLeaveEvent`, `FNewRectMouseEvent`, e analoghe per `Sprite`, `Text`, `Line` e `MediaGif`)!',
       },
       {
         type: 'code',
-        label: 'Python · Pulsante interattivo con Hover e Click',
+        label: 'Python · Pulsante interattivo con Hover, Cursore Mano e Polling istantaneo',
         code: `from PyBitEngine import (
+    FNewRectMouseEvent, FNewRectMouseEnterEvent, FNewRectMouseLeaveEvent,
     FNewWidgetMouseEvent, FNewWidgetMouseEnterEvent, FNewWidgetMouseLeaveEvent,
-    FRectColor, MOUSE_CLICKED, MOUSE_LEFT, PBE_WIDGET_RECT,
+    FEventMousePos, FEventWidgetIsHovered, FEventWidgetHitTest,
+    FWindowSetCursor, FWindowResetCursor, FRemoveWindowEvents,
+    FRectColor, MOUSE_CLICKED, MOUSE_LEFT, PBE_WIDGET_RECT, PBE_CURSOR_HAND,
 )
 
 BTN_PLAY = 10
 
 def hover_entra(x, y):
-    FRectColor(BTN_PLAY, 0.25, 0.65, 1.0, 1.0)  # si illumina al passaggio
+    FRectColor(BTN_PLAY, 0.25, 0.65, 1.0, 1.0)
+    FWindowSetCursor(window, PBE_CURSOR_HAND)  # manina cliccabile!
 
 def hover_esce():
-    FRectColor(BTN_PLAY, 0.15, 0.45, 0.85, 1.0)  # torna al colore base
+    FRectColor(BTN_PLAY, 0.15, 0.45, 0.85, 1.0)
+    FWindowResetCursor(window)                 # torna alla freccia
 
 def avvia_partita(x, y):
     print("Partita avviata!")
 
-FNewWidgetMouseEnterEvent(PBE_WIDGET_RECT, BTN_PLAY, hover_entra)
-FNewWidgetMouseLeaveEvent(PBE_WIDGET_RECT, BTN_PLAY, hover_esce)
-FNewWidgetMouseEvent(
-    PBE_WIDGET_RECT, BTN_PLAY, MOUSE_CLICKED, MOUSE_LEFT, avvia_partita
-)`,
+# Forma breve consigliata per i Rect (niente PBE_WIDGET_RECT ripetuto):
+FNewRectMouseEnterEvent(BTN_PLAY, hover_entra)
+FNewRectMouseLeaveEvent(BTN_PLAY, hover_esce)
+FNewRectMouseEvent(BTN_PLAY, MOUSE_CLICKED, MOUSE_LEFT, avvia_partita)
+
+# Equivale esattamente alla forma generica valida per qualsiasi tipo widget:
+# FNewWidgetMouseEnterEvent(PBE_WIDGET_RECT, BTN_PLAY, hover_entra)
+# FNewWidgetMouseLeaveEvent(PBE_WIDGET_RECT, BTN_PLAY, hover_esce)
+# FNewWidgetMouseEvent(PBE_WIDGET_RECT, BTN_PLAY, MOUSE_CLICKED, MOUSE_LEFT, avvia_partita)
+
+# Polling istantaneo nel game loop (senza dover salvare variabili globali!):
+pos = FEventMousePos(window)
+if pos is not None:
+    mx, my = pos
+    if FEventWidgetHitTest(PBE_WIDGET_RECT, BTN_PLAY, mx, my, window):
+        pass  # il punto (mx, my) cade dentro il pulsante (compensa camera e parallasse!)
+if FEventWidgetIsHovered(PBE_WIDGET_RECT, BTN_PLAY, window):
+    pass  # True se il mouse è attualmente sopra BTN_PLAY
+
+# Alla chiusura o al cambio schermata, rimuovi tutti gli eventi della finestra in 1 colpo:
+# FRemoveWindowEvents(window)`,
       },
       {
         type: 'callout',
         tone: 'warn',
-        title: 'Due errori classici da evitare',
-        text: '1) Scrivi sempre il nome della funzione **senza `()`** (es. `esci`, NON `esci()`, altrimenti verrebbe eseguita subito all’avvio!). 2) Registra gli eventi prima del loop del gioco.',
+        title: 'Tre errori classici da evitare con gli eventi',
+        text: '1) Scrivi sempre il nome della funzione **senza `()`** (es. `esci`, NON `esci()`, altrimenti viene eseguita subito!). 2) Registra gli eventi prima del loop. 3) Se tieni un `set` di tasti premuti per camminare, svuotalo su `WINDOW_INACTIVE` così il personaggio non resta bloccato in corsa se premi `Alt+Tab`!',
       },
     ],
   },
@@ -1627,10 +1700,13 @@ FDx12SetToneMapping(renderer, PBE_TONEMAP_ACES, exposure=1.05)`,
       'FWorldChainCreate',
       'FWorldChainAppend',
       'FWorldChainRemove',
+      'FParticleEmitterCreate',
+      'FParticleEmitterStart',
+      'FParticleEmitterBurst',
       'FWindowSetTransparentRects',
       'FWindowClearTransparentRects',
     ],
-    relatedModules: ['PBE_WORLD', 'PBE_WINDOW'],
+    relatedModules: ['PBE_WORLD', 'PBE_PARTICLE', 'PBE_WINDOW'],
     blocks: [
       { type: 'heading', text: 'Far orbitare un oggetto attorno a un altro (scudi, satelliti)' },
       {
@@ -1666,6 +1742,23 @@ FWorldChainAppend(1, 104)
 
 # Quando il livello finisce, scollega la catena
 FWorldChainRemove(1)`,
+      },
+      { type: 'heading', text: 'Particelle native GPU in C (PBE_PARTICLE)' },
+      {
+        type: 'paragraph',
+        text: 'Quando vuoi fuoco, scintille, pioggia o esplosioni senza scrivere cicli Python a ogni frame, usa il modulo nativo `PBE_PARTICLE`: crei un emettitore con `FParticleEmitterCreate`, lo avvii in continuo con `FParticleEmitterStart` oppure spari una raffica istantanea con `FParticleEmitterBurst`. Tutto gira in C dentro DirectX 12 e si integra con `PBE_BLEND_ADDITIVE` e `FDx12SetBloom`.',
+      },
+      {
+        type: 'code',
+        label: 'Python · Emettitore particellare nativo (flusso continuo + burst)',
+        code: `from PyBitEngine import (
+    FParticleEmitterCreate, FParticleEmitterStart, FParticleEmitterBurst,
+)
+
+# Crea emettitore ID 1 centrato in (640, 360) con max 512 particelle simultanee
+FParticleEmitterCreate(1, 640.0, 360.0, 512)
+FParticleEmitterStart(1)       # emissione continua (fuoco / scia)
+FParticleEmitterBurst(1, 80)   # raffica istantanea di 80 particelle`,
       },
       { type: 'heading', text: 'Flag finestra avanzato: PBE_OVERLAY e ritagli trasparenti' },
       {
@@ -1849,6 +1942,9 @@ RectBatchRangeXYFast(1, count, x, y, 3, 3, palette, 24)`,
       'FDx12SetMaxFrameLatency',
       'FDx12SetVSync',
       'PackOffsetXY',
+      'FRectReserve',
+      'FRectSetLimit',
+      'FRectMemoryStats',
     ],
     relatedModules: ['PBE_DX12', 'PBE_PACK', 'PBE_RECT'],
     blocks: [
@@ -1938,11 +2034,31 @@ def stampa_diagnostica_frame():
     prs_ms = FDx12ProfileNs(renderer, PBE_PROFILE_PRESENT) / 1_000_000.0
     print(f"CPU Scene: {cpu_ms:.2f} ms | GPU: {gpu_ms:.2f} ms | Present: {prs_ms:.2f} ms")`,
       },
+      { type: 'heading', text: 'Pre-allocazione zero-scatti (`F*Reserve`), Limiti Runtime (`F*SetLimit`) e Telemetria (`F*MemoryStats`)' },
+      {
+        type: 'paragraph',
+        text: 'Ogni modulo C di PyBitEngine (`Rect`, `Sprite`, `Text`, `Line`, `Media`, `Audio`, `Event`, `World`, `Dx12`, `Window`, `Pack`) ti permette di prenotare in anticipo la memoria con `F*Reserve(...)` prima dell’avvio del livello — così le DLL non riallocano mai durante il gameplay — di regolare i tetti di sicurezza con `F*SetLimit(...)` e di ispezionare byte vivi e picchi reali con `F*MemoryStats()`.',
+      },
+      {
+        type: 'code',
+        label: 'Python · Pre-allocazione, limiti dinamici e telemetria memoria C',
+        code: `from PyBitEngine import FRectReserve, FRectSetLimit, FRectMemoryStats, PBE_RECT_LIMIT_SLOTS
+
+# Prenota subito spazio per 20.000 rettangoli (zero riallocazioni a metà livello!)
+FRectReserve(20_000)
+
+# Regola il tetto di sicurezza runtime (0 = illimitato fino alla RAM reale)
+FRectSetLimit(PBE_RECT_LIMIT_SLOTS, 50_000)
+
+# Controlla la memoria reale occupata in C (restituisce un dict con live_bytes, peak_bytes...)
+stats = FRectMemoryStats()
+print("Rect RAM live:", stats)`,
+      },
       {
         type: 'callout',
         tone: 'info',
         title: 'La scala completa delle prestazioni (dal Livello 1 al Livello 4)',
-        text: 'Livello 1: carica texture e crea oggetti una sola volta all’avvio (`FSpriteLoad`, `FTextCounter`). Livello 2: **Object Pooling** (`FRectHide`/`FRectShow`) + distanza al quadrato. Livello 3: limita Shadow Blocker e usa `FDx12PlanarReflectionRect` + HUD `UNLIT`. Livello 4: `FRectBatch` → `MAX` (`PBE_RECT_GPU_XY_RGBA8_SOA`, `PackOffsetXY`) + **Spatial Hash Grid** guidata dal profiler!',
+        text: 'Livello 1: carica texture una volta sola (`FSpriteLoad` + `FSpriteTex`, `FTextCounter`). Livello 2: **Object Pooling** (`FRectHide`/`FRectShow`) + distanza al quadrato. Livello 3: limita Shadow Blocker e usa `FDx12PlanarReflectionRect` + HUD `UNLIT`. Livello 4: `FRectReserve` + `FRectBatch` → `MAX` (`PBE_RECT_GPU_XY_RGBA8_SOA`, `PackOffsetXY`) + **Spatial Hash Grid** guidata dal profiler!',
       },
     ],
   },
@@ -1961,21 +2077,23 @@ def stampa_diagnostica_frame():
       'FDx12Screenshot',
       'FDx12SetProfiling',
       'FDx12ProfileNs',
+      'FDx12WaitIdle',
     ],
     relatedModules: ['PBE_DX12', 'PBE_EVENT', 'PBE_COMMON'],
     blocks: [
       { type: 'heading', text: 'Come scoprire subito perché una chiamata fallisce' },
       {
         type: 'paragraph',
-        text: 'Quasi tutte le funzioni NORMAL restituiscono `PBE_OK` (`0`) quando riescono, oppure un codice negativo se c’è un errore (es. `PBE_ERR_DUPLICATE_ID` se hai usato lo stesso ID due volte, `PBE_ERR_NOT_FOUND` se l’ID non esiste, `PBE_ERR_INVALID_ARG` se un parametro non è valido). Per diagnosi più precise sul motore grafico o sugli eventi interroga `FDx12LastError()` e `FEventLastError()`.',
+        text: 'Ricorda le 4 convenzioni di ritorno reali del motore: i moduli scena (`PBE_RECT`, `PBE_TEXT`, `PBE_SPRITE`, `PBE_LINE`, `PBE_AUDIO`, `PBE_MEDIA`, `PBE_WORLD`) restituiscono `0` (`PBE_OK`) se riescono e `< 0` in caso di errore (`PBE_ERR_DUPLICATE_ID`, `PBE_ERR_NOT_FOUND`, `PBE_ERR_INVALID_ARG`); **`PBE_DX12`** usa `1` = ok / `0` = errore; **`PBE_WINDOW`** usa `0` = ok / `> 0` = codice Win32. Per diagnosi approfondite interroga `FDx12LastError()`, `FEventLastError()` e `F*MemoryStats()`.',
       },
-      { type: 'heading', text: 'Screenshot e Profiler GPU al nanosecondo' },
+      { type: 'heading', text: 'Screenshot, Profiler GPU e Sequenza d’Oro di Chiusura (`try ... finally`)' },
       {
         type: 'code',
-        label: 'Python · Diagnostica errori, Screenshot e Profiler GPU',
+        label: 'Python · Diagnostica errori, Screenshot, Profiler GPU e Teardown sicuro',
         code: `from PyBitEngine import (
     FDx12LastError, FEventLastError,
     FDx12Screenshot, FDx12SetProfiling, FDx12ProfileNs,
+    FDx12WaitIdle, FDx12Free, FRemoveWindowEvents, FWindowClose,
     PBE_PROFILE_GPU, PBE_PROFILE_SCENE,
 )
 
@@ -1989,17 +2107,26 @@ gpu_ms = FDx12ProfileNs(renderer, PBE_PROFILE_GPU) / 1_000_000.0
 scene_ms = FDx12ProfileNs(renderer, PBE_PROFILE_SCENE) / 1_000_000.0
 
 # Cattura un fotogramma dello schermo (restituisce (w, h, bytes) o None)
-shot = FDx12Screenshot(renderer)`,
+shot = FDx12Screenshot(renderer)
+
+# Ordine d'oro di chiusura dentro un blocco try ... finally:
+# try:
+#     FDx12Loop(renderer)
+# finally:
+#     FRemoveWindowEvents(window)  # 1. scollega tutte le callback Python
+#     FDx12WaitIdle(renderer)      # 2. attendi la fine dei lavori GPU in corso
+#     FDx12Free(renderer)          # 3. libera pipeline e buffer DirectX 12
+#     FWindowClose(window)         # 4. chiudi in modo pulito la finestra Win32`,
       },
       { type: 'heading', text: 'Checklist finale: ordine pulito di chiusura prima di rilasciare il gioco' },
       {
         type: 'list',
         ordered: true,
         items: [
-          'Quando il giocatore chiude la finestra, `FDx12Loop` o `FDx12PollEvents` terminano in automatico.',
-          'Se hai avviato l’audio, ferma le tracce, scaricale (`FAudioUnload`) e chiama `FAudioShutdown()`.',
-          'Libera le immagini e GIF caricate (`FSpriteUnload`, `FMediaGifUnload`) e chiudi la GPU con `FDx12Free(renderer)`.',
-          'Controlla i 4 errori più frequenti nei giochi veri: oggetti creati **dopo** `FDx12Loop`, callback passate con `()` invece che senza parentesi, ID duplicati tra oggetti diversi, e luci accese senza `PBE_MATERIAL_LIT`!',
+          'Metti sempre il loop in `try:` e la chiusura in `finally:` così la GPU si libera anche se una tua funzione solleva un’eccezione.',
+          'Scollega gli eventi (`FRemoveWindowEvents(window)`), ferma e scarica l’audio (`FAudioUnload`, `FAudioShutdown`), poi libera immagini e GIF (`FSpriteUnload`, `FMediaGifUnload`).',
+          'Chiama **`FDx12WaitIdle(renderer)`** prima di **`FDx12Free(renderer)`** e termina con `FWindowClose(window)`.',
+          'Controlla i 5 errori più frequenti nei giochi veri: oggetti creati **dopo** `FDx12Loop`, callback passate con `()` invece che senza parentesi, `FSprite` usato al posto di `FSpriteTex` con un `tex_id`, controllo `== 0` su funzioni DX12 che usano `1 = OK`, e luci accese senza `PBE_MATERIAL_UNLIT` sull’HUD!',
         ],
       },
       {

@@ -94,6 +94,8 @@ describe('Percorso Passo-Passo (roadmapData) — 100% coverage & Easy -> Hard mo
 
     // Level 1: Base
     expectLevel('FWindow', 1);
+    expectLevel('FWindowSetCursor', 1);
+    expectLevel('FWindowGetCursor', 1);
     expectLevel('FDx12Init', 1);
     expectLevel('FDx12Loop', 1);
     expectLevel('FRect', 1);
@@ -103,6 +105,10 @@ describe('Percorso Passo-Passo (roadmapData) — 100% coverage & Easy -> Hard mo
 
     // Level 2: Intermedio
     expectLevel('FNewKeyEvent', 2);
+    expectLevel('FEventMousePos', 2);
+    expectLevel('FNewRectMouseEnterEvent', 2);
+    expectLevel('FEventWidgetHitTest', 2);
+    expectLevel('FEventWidgetIsHovered', 2);
     expectLevel('FRectMoving', 2);
     expectLevel('FRectCollider', 2);
     expectLevel('FAudioInit', 2);
@@ -123,6 +129,8 @@ describe('Percorso Passo-Passo (roadmapData) — 100% coverage & Easy -> Hard mo
     // Level 4: Esperto (BATCH, MAX, PBE_PACK, PBE_COMMON, Profiler)
     expectLevel('FRectBatch', 4);
     expectLevel('Rect', 4);
+    expectLevel('WindowSetCursor', 4);
+    expectLevel('EventWidgetIsHovered', 4);
     expectLevel('RectBatchRangeXYFast', 4);
     expectLevel('NewFloats', 4);
     expectLevel('PackGridXY', 4);

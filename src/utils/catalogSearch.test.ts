@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { PbeCatalog, ORDERED_LANES } from '../types/catalog.ts';
@@ -12,12 +13,14 @@ import {
 
 const catalogPath = path.resolve(process.cwd(), 'src/data/pbeCatalog.json');
 const catalog: PbeCatalog = JSON.parse(fs.readFileSync(catalogPath, 'utf-8'));
+const PYTHON_BIN = process.platform === 'win32' ? 'python' : 'python3';
 
 describe('PyBitEngine API catalog completeness and integrity', () => {
-  it('covers all 12 modules and all 1,280 official exported functions', () => {
-    assert.equal(catalog.modules.length, 12);
-    assert.equal(catalog.functions.length, 1280);
-    assert.equal(catalog.stats.totalFunctions, 1280);
+  it('covers all 13 modules, all 1,891 official exported functions, and all 596 unique constants', () => {
+    assert.equal(catalog.modules.length, 13);
+    assert.equal(catalog.functions.length, 1891);
+    assert.equal(catalog.stats.totalFunctions, 1891);
+    assert.equal(catalog.stats.totalConstants, 596);
 
     const expectedModules = [
       'PBE_WINDOW',
@@ -27,6 +30,7 @@ describe('PyBitEngine API catalog completeness and integrity', () => {
       'PBE_SPRITE',
       'PBE_LINE',
       'PBE_MEDIA',
+      'PBE_PARTICLE',
       'PBE_AUDIO',
       'PBE_EVENT',
       'PBE_WORLD',
@@ -216,7 +220,7 @@ describe('Semantic search, lane bucketing, and Python tokenizer', () => {
     assert.equal(count2d, catalog.stats.dim2d);
     assert.equal(count25d, catalog.stats.dim25d);
     assert.equal(countCore, catalog.stats.dimCore);
-    assert.equal(count2d + count25d + countCore, 1280);
+    assert.equal(count2d + count25d + countCore, 1891);
 
     // Representative 2.5D vs 2D vs Core checks
     assert.equal(catalog.functions.find((f) => f.name === 'FRectExtrude')?.dimension, '2.5d');
@@ -360,6 +364,127 @@ describe('Semantic search, lane bucketing, and Python tokenizer', () => {
     const txtBatch = catalog.functions.find((f) => f.name === 'FTextBatch');
     assert.ok(txtBatch && txtBatch.tips.some((t) => t.includes('TextBatchBulk')));
   });
+
+  it('achieves 100% export parity with _api_exports_a4c525ae.py (2,487 symbols), covers PBE_PARTICLE and all v2 APIs, and parses all 3,782 Python examples cleanly', () => {
+    // Verify 0 duplicate functions and 0 duplicate constants across all 13 modules
+    const fnNames = new Set<string>();
+    for (const fn of catalog.functions) {
+      assert.ok(!fnNames.has(fn.name), `Duplicate function in catalog: ${fn.name}`);
+      fnNames.add(fn.name);
+    }
+    const constNames = new Set<string>();
+    for (const m of catalog.modules) {
+      for (const c of m.constants) {
+        assert.ok(!constNames.has(c.name), `Duplicate constant across modules: ${c.name} in ${m.id}`);
+        constNames.add(c.name);
+      }
+    }
+    assert.equal(fnNames.size, 1891);
+    assert.equal(constNames.size, 596);
+
+    // Verify all 8 new PBE_WINDOW Cursor APIs and all 22 PBE_CURSOR_* constants
+    const newCursorFns = [
+      'FWindowSetCursor',
+      'FWindowSetCursorFile',
+      'FWindowResetCursor',
+      'FWindowGetCursor',
+      'WindowSetCursor',
+      'WindowSetCursorFile',
+      'WindowResetCursor',
+      'WindowGetCursor',
+    ];
+    for (const name of newCursorFns) {
+      const fn = catalog.functions.find((f) => f.name === name);
+      assert.ok(fn, `Missing new cursor API: ${name}`);
+      assert.equal(fn.module, 'PBE_WINDOW');
+      assert.equal(fn.group, 'Cursore del Mouse');
+    }
+    const winMod = catalog.modules.find((m) => m.id === 'PBE_WINDOW')!;
+    const cursorConsts = winMod.constants.filter((c) => c.name.startsWith('PBE_CURSOR_'));
+    assert.equal(cursorConsts.length, 22);
+
+    // Verify all 6 new PBE_EVENT Mouse/Widget polling APIs + 30 typed widget mouse shortcuts + PBE_WIDGET_MEDIA
+    const newEventPolling = [
+      'FEventMousePos',
+      'FEventWidgetHitTest',
+      'FEventWidgetIsHovered',
+      'EventMousePos',
+      'EventWidgetHitTest',
+      'EventWidgetIsHovered',
+    ];
+    for (const name of newEventPolling) {
+      const fn = catalog.functions.find((f) => f.name === name);
+      assert.ok(fn, `Missing new event polling API: ${name}`);
+      assert.equal(fn.module, 'PBE_EVENT');
+    }
+    const widgetSpecs: ReadonlyArray<[string, string]> = [
+      ['Rect', 'rect_id'],
+      ['Text', 'text_id'],
+      ['Sprite', 'sprite_id'],
+      ['MediaGif', 'gif_id'],
+      ['Line', 'line_id'],
+    ];
+    const widgetSuffixes = [
+      'MouseEvent',
+      'MouseMoveEvent',
+      'MouseWheelEvent',
+      'MouseHWheelEvent',
+      'MouseEnterEvent',
+      'MouseLeaveEvent',
+    ];
+    for (const [pref, idParam] of widgetSpecs) {
+      for (const suf of widgetSuffixes) {
+        const name = `FNew${pref}${suf}`;
+        const fn = catalog.functions.find((f) => f.name === name);
+        assert.ok(fn, `Missing typed widget mouse shortcut: ${name}`);
+        assert.equal(fn.module, 'PBE_EVENT');
+        const expectedParams =
+          suf === 'MouseEvent' ? [idParam, 'event', 'button', 'callback'] : [idParam, 'callback'];
+        assert.deepEqual(
+          fn.params.map((p) => p.name),
+          expectedParams,
+          `${name} params must match PBE_EVENT.py`
+        );
+      }
+    }
+    const evMod = catalog.modules.find((m) => m.id === 'PBE_EVENT')!;
+    assert.ok(evMod.constants.some((c) => c.name === 'PBE_WIDGET_MEDIA'));
+
+    // Verify updated FLineHitTestBatch(ids, x, y = None) signature
+    const lineHitBatch = catalog.functions.find((f) => f.name === 'FLineHitTestBatch');
+    assert.ok(lineHitBatch);
+    assert.deepEqual(
+      lineHitBatch.params.map((p) => p.name),
+      ['ids', 'x', 'y']
+    );
+    assert.equal(lineHitBatch.params[2].required, false);
+    assert.equal(lineHitBatch.params[2].defaultValue, 'None');
+
+    // Verify 100% export parity against _api_exports_a4c525ae.py & Python AST validity of ALL 3,782 examples
+    const pyCheck = `
+import ast, json, pathlib, sys
+exports_ns = {}
+exec(pathlib.Path("public/assets/aistudio/_api_exports_a4c525ae.py").read_text(encoding="utf-8"), exports_ns)
+cat = json.loads(pathlib.Path("src/data/pbeCatalog.json").read_text(encoding="utf-8"))
+ignored = {m["id"] for m in cat["modules"]} | {"annotations"}
+real_exports = {k for k in exports_ns["EXPORTS"] if k not in ignored}
+doc_symbols = {f["name"] for f in cat["functions"]}
+for m in cat["modules"]:
+    for c in m["constants"]:
+        doc_symbols.add(c["name"])
+missing = sorted(real_exports - doc_symbols)
+extra = sorted(doc_symbols - real_exports)
+assert not missing, f"Missing exports in catalog: {missing[:10]}"
+assert not extra, f"Extra non-exported symbols in catalog: {extra[:10]}"
+for f in cat["functions"]:
+    ast.parse(f["minimalExample"])
+    ast.parse(f["fullExample"])
+print(f"PARITY_AND_AST_OK:{len(real_exports)}:{len(cat['functions']) * 2}")
+`;
+    const out = execFileSync(PYTHON_BIN, ['-c', pyCheck], { encoding: 'utf-8' });
+    assert.match(out, /PARITY_AND_AST_OK:2487:3782/);
+  });
 });
+
 
 

@@ -344,7 +344,7 @@ export function FunctionDetailView({
         </h1>
 
         <p className="max-w-3xl text-[15px] leading-relaxed text-slate-700 dark:text-slate-300">
-          {fn.description}
+          <InlineMarkdown text={fn.description} />
         </p>
 
         {/* Friendly beginner prerequisite notice when opening a Level 3 or Level 4 function directly */}
@@ -675,7 +675,9 @@ export function FunctionDetailView({
                 2. QUI (Questa funzione)
               </div>
               <div className="font-mono text-sm font-bold text-slate-900 dark:text-white break-all">{fn.name}</div>
-              <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300">{fn.description}</p>
+              <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                <InlineMarkdown text={fn.description} />
+              </p>
             </div>
             <div className="border-t border-slate-200/90 dark:border-slate-800/80 pt-2.5 font-mono text-[11px] text-slate-600 dark:text-slate-400">
               Modulo: <span className="text-slate-800 dark:text-slate-200">{fn.module}</span> · Gruppo:{' '}
@@ -1262,7 +1264,7 @@ export function FunctionDetailView({
                     className="rounded-md border border-slate-200/90 dark:border-slate-800/80 bg-white dark:bg-[#0b111d] p-3 space-y-1"
                   >
                     <div className="flex items-center justify-between gap-2 font-mono text-xs font-semibold text-slate-900 dark:text-slate-100">
-                      <span>{item.term}</span>
+                      <span><InlineMarkdown text={item.term} /></span>
                       {locked && <Lock className="h-3 w-3 shrink-0 text-sky-600 dark:text-sky-400" />}
                     </div>
                     {locked ? (
@@ -1303,7 +1305,7 @@ export function FunctionDetailView({
             <span className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
               {fnQuizUnlocked
                 ? isCloudSignedIn
-                  ? 'Palestra · Tutte le 1.280 API sbloccate'
+                  ? `Palestra · Tutte le ${allFunctions.length.toLocaleString('it-IT')} API sbloccate`
                   : 'Assaggio gratuito (base)'
                 : 'Account Google gratuito'}
             </span>
@@ -1387,7 +1389,7 @@ export function FunctionDetailView({
                 Metti alla prova la tua conoscenza su <code className="font-mono text-sky-700 dark:text-sky-300">{fn.name}</code> (convenzione di ritorno, parametri ABI, corsia {fn.tier} e confronti con le API vicine di {fn.module}).
               </p>
               <p className="text-xs text-slate-600 dark:text-slate-400">
-                I quiz sulle funzioni base di <code className="font-mono">PBE_WINDOW</code> e <code className="font-mono">PBE_RECT</code> sono liberi senza accesso; accedendo gratis con Google sblocchi i quiz interattivi su tutte le 1.280 funzioni!
+                I quiz sulle funzioni base di <code className="font-mono">PBE_WINDOW</code> e <code className="font-mono">PBE_RECT</code> sono liberi senza accesso; accedendo gratis con Google sblocchi i quiz interattivi su tutte le {allFunctions.length.toLocaleString('it-IT')} funzioni!
               </p>
             </div>
             <button

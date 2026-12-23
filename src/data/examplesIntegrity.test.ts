@@ -8,6 +8,7 @@ import { LESSON_QUIZZES } from './lessonQuizzes';
 import { TUTORIAL_LESSONS } from './tutorialLessons';
 import type { PbeCatalog } from '../types/catalog';
 
+const PYTHON_BIN = process.platform === 'win32' ? 'python' : 'python3';
 const catalog = catalogJson as unknown as PbeCatalog;
 
 describe('PyBitEngine documentation examples & parameter accuracy (100% audit)', () => {
@@ -59,9 +60,22 @@ describe('PyBitEngine documentation examples & parameter accuracy (100% audit)',
     const pythonVerifier = `
 import ast, glob, json, pathlib, re, sys
 
-init_file = sorted(glob.glob("public/assets/aistudio/__init___*.py"))[-1]
-exports_file = sorted(glob.glob("public/assets/aistudio/_api_exports_*.py"))[-1]
-py_files = sorted(glob.glob("public/assets/aistudio/PBE_*.py"))
+def _newest(pat):
+    ms = glob.glob(pat)
+    return max(ms, key=lambda p: pathlib.Path(p).stat().st_size) if ms else None
+
+def _newest_per_mod(pat):
+    by_mod = {}
+    for p in glob.glob(pat):
+        key = re.sub(r"_[0-9a-f]{8}(\\.[^.]+)$", r"\\1", pathlib.Path(p).name)
+        sz = pathlib.Path(p).stat().st_size
+        if key not in by_mod or sz > by_mod[key][0]:
+            by_mod[key] = (sz, p)
+    return sorted(v[1] for v in by_mod.values())
+
+init_file = "../PyBitEngine/src/__init__.py" if pathlib.Path("../PyBitEngine/src/__init__.py").exists() else _newest("public/assets/aistudio/__init___*.py")
+exports_file = "../PyBitEngine/src/_api_exports.py" if pathlib.Path("../PyBitEngine/src/_api_exports.py").exists() else _newest("public/assets/aistudio/_api_exports_*.py")
+py_files = sorted(glob.glob("../PyBitEngine/src/PBE_*.py")) or _newest_per_mod("public/assets/aistudio/PBE_*.py")
 
 exact_all = set()
 py_defs = {}
@@ -231,7 +245,7 @@ if errors:
     sys.exit(1)
 print("AST_VERIFIED_OK")
 `;
-    const out = execFileSync('python3', ['-c', pythonVerifier], { encoding: 'utf-8' });
+    const out = execFileSync(PYTHON_BIN, ['-c', pythonVerifier], { encoding: 'utf-8' });
     assert.match(out, /AST_VERIFIED_OK/);
   });
 
@@ -282,10 +296,23 @@ print("AST_VERIFIED_OK")
     const reliabilityAudit = `
 import ast, glob, json, pathlib, re, sys
 
-exports_file = sorted(glob.glob("public/assets/aistudio/_api_exports_*.py"))[-1]
-init_file = sorted(glob.glob("public/assets/aistudio/__init___*.py"))[-1]
-py_files = sorted(glob.glob("public/assets/aistudio/PBE_*.py"))
-c_files = sorted(glob.glob("public/assets/aistudio/pbe_*.c") + glob.glob("public/assets/aistudio/pbe_*.h"))
+def _newest(pat):
+    ms = glob.glob(pat)
+    return max(ms, key=lambda p: pathlib.Path(p).stat().st_size) if ms else None
+
+def _newest_per_mod(pat):
+    by_mod = {}
+    for p in glob.glob(pat):
+        key = re.sub(r"_[0-9a-f]{8}(\\.[^.]+)$", r"\\1", pathlib.Path(p).name)
+        sz = pathlib.Path(p).stat().st_size
+        if key not in by_mod or sz > by_mod[key][0]:
+            by_mod[key] = (sz, p)
+    return sorted(v[1] for v in by_mod.values())
+
+exports_file = "../PyBitEngine/src/_api_exports.py" if pathlib.Path("../PyBitEngine/src/_api_exports.py").exists() else _newest("public/assets/aistudio/_api_exports_*.py")
+init_file = "../PyBitEngine/src/__init__.py" if pathlib.Path("../PyBitEngine/src/__init__.py").exists() else _newest("public/assets/aistudio/__init___*.py")
+py_files = sorted(glob.glob("../PyBitEngine/src/PBE_*.py")) or _newest_per_mod("public/assets/aistudio/PBE_*.py")
+c_files = sorted(glob.glob("../Cfiles/pbe_*.c") + glob.glob("../Cfiles/pbe_*.h")) or (_newest_per_mod("public/assets/aistudio/pbe_*.c") + _newest_per_mod("public/assets/aistudio/pbe_*.h"))
 
 exported = set(re.findall(r'["\\']([A-Za-z_][A-Za-z0-9_]*)["\\']', pathlib.Path(exports_file).read_text(encoding="utf-8")))
 py_all = set(exported)
@@ -326,7 +353,8 @@ for fp in c_files:
         c_all.add(m.group(1))
 
 # Parse DX12 C return conventions directly from pbe_dx12.c
-dx_c = pathlib.Path(sorted(glob.glob("public/assets/aistudio/pbe_dx12_*.c"))[-1]).read_text(encoding="utf-8")
+dx_c_path = "../Cfiles/pbe_dx12.c" if pathlib.Path("../Cfiles/pbe_dx12.c").exists() else _newest("public/assets/aistudio/pbe_dx12_*.c")
+dx_c = pathlib.Path(dx_c_path).read_text(encoding="utf-8")
 dx_win32_bool_c = set()
 for m in re.finditer(r"^(?:__declspec\\([^)]+\\)\\s+|PBE_[A-Z0-9_]+\\s+)*(int)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*\\([^;{]*\\)\\s*\\{", dx_c, re.M):
     nm = m.group(2)
@@ -448,7 +476,7 @@ if errors:
     sys.exit(1)
 print("RELIABILITY_100_OK")
 `;
-    const out = execFileSync('python3', ['-c', reliabilityAudit], { encoding: 'utf-8' });
+    const out = execFileSync(PYTHON_BIN, ['-c', reliabilityAudit], { encoding: 'utf-8' });
     assert.match(out, /RELIABILITY_100_OK/);
   });
 
@@ -456,7 +484,11 @@ print("RELIABILITY_100_OK")
     const deepAudit = `
 import ast, glob, json, pathlib, re, sys
 
-exports_file = sorted(glob.glob("public/assets/aistudio/_api_exports_*.py"))[-1]
+def _newest(pat):
+    ms = glob.glob(pat)
+    return max(ms, key=lambda p: pathlib.Path(p).stat().st_mtime) if ms else None
+
+exports_file = "../PyBitEngine/src/_api_exports.py" if pathlib.Path("../PyBitEngine/src/_api_exports.py").exists() else _newest("public/assets/aistudio/_api_exports_*.py")
 exported = set(re.findall(r'["\\']([A-Za-z_][A-Za-z0-9_]*)["\\']', pathlib.Path(exports_file).read_text(encoding="utf-8")))
 cat = json.loads(pathlib.Path("src/data/pbeCatalog.json").read_text(encoding="utf-8"))
 cat_fns = {f["name"] for f in cat["functions"]}
@@ -546,7 +578,7 @@ if errors:
     sys.exit(1)
 print("DEEP_AUDIT_100_OK")
 `;
-    const out = execFileSync('python3', ['-c', deepAudit], { encoding: 'utf-8' });
+    const out = execFileSync(PYTHON_BIN, ['-c', deepAudit], { encoding: 'utf-8' });
     assert.match(out, /DEEP_AUDIT_100_OK/);
   });
 });

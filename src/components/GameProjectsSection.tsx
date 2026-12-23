@@ -42,23 +42,20 @@ interface GameProjectsSectionProps {
 
 const TIER_STYLES: Record<
   GameProject['tierLabel'],
-  { text: string; scrimText: string; border: string; activeBg: string }
+  { text: string; border: string; activeBg: string }
 > = {
   Facile: {
     text: 'text-emerald-700 dark:text-emerald-300',
-    scrimText: 'text-emerald-300',
     border: 'border-emerald-400 dark:border-emerald-500/40',
     activeBg: 'bg-emerald-50/90 dark:bg-emerald-500/12',
   },
   Medio: {
     text: 'text-sky-700 dark:text-sky-300',
-    scrimText: 'text-sky-300',
     border: 'border-sky-400 dark:border-sky-500/40',
     activeBg: 'bg-sky-50/90 dark:bg-sky-500/12',
   },
   Difficile: {
     text: 'text-fuchsia-700 dark:text-fuchsia-300',
-    scrimText: 'text-fuchsia-300',
     border: 'border-fuchsia-400 dark:border-fuchsia-500/40',
     activeBg: 'bg-fuchsia-50/80 dark:bg-fuchsia-500/12',
   },
@@ -130,7 +127,7 @@ export function GameProjectsSection({
         </p>
       </header>
 
-      {/* 3 Progressive Game Selector Cards with bespoke visual previews */}
+      {/* 3 Progressive Game Selector Cards */}
       <div
         className="grid grid-cols-1 gap-4 md:grid-cols-3"
         role="tablist"
@@ -158,48 +155,49 @@ export function GameProjectsSection({
                     : 'border-slate-200/90 dark:border-slate-800/75 bg-slate-50 dark:bg-[#080d17] text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
               }`}
             >
-              <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#0c1424]">
+              <div className="relative aspect-video w-full overflow-hidden border-b border-slate-200/80 dark:border-slate-800/80 bg-[#080d17]">
                 <img
                   src={preview.src}
                   alt={preview.alt}
-                  referrerPolicy="no-referrer"
-                  className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${
-                    unlocked ? 'opacity-95' : 'opacity-40 grayscale-[60%]'
+                  className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] ${
+                    unlocked ? 'opacity-100' : 'opacity-50 grayscale-[45%]'
                   }`}
                 />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-[#080d17] via-[#080d17]/30 to-transparent"
-                />
-                <div className="absolute right-3 bottom-2.5 left-3 flex items-center justify-between gap-2 font-mono text-xs">
-                  <span className={`font-semibold ${style.scrimText}`}>
-                    0{game.order} · {game.tierLabel}
-                  </span>
-                  {done ? (
-                    <span className="inline-flex items-center gap-1 text-emerald-300">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      <span>Completato</span>
-                    </span>
-                  ) : unlocked ? (
-                    <span className="inline-flex items-center gap-1 text-sky-200">
-                      <Gamepad2 className="h-3.5 w-3.5" />
-                      <span>Sbloccato</span>
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 text-amber-300">
-                      <Lock className="h-3 w-3" />
-                      <span>Lez. {String(game.requiredLessonIndex).padStart(2, '0')}</span>
-                    </span>
-                  )}
-                </div>
+                <span className="absolute right-2 bottom-2 rounded bg-[#050912]/80 px-1.5 py-0.5 font-mono text-[10px] font-medium text-sky-200 backdrop-blur-xs">
+                  Screenshot reale DX12
+                </span>
               </div>
 
               <div className="flex flex-1 flex-col justify-between gap-2.5 p-4">
-                <div className="space-y-1">
-                  <div className="font-display text-sm font-bold text-slate-900 dark:text-white leading-snug">
-                    {game.title.replace(/^Gioco \d \([^)]+\):\s*/, '')}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 font-mono text-xs">
+                    <span className={`font-semibold ${style.text}`}>
+                      0{game.order} · {game.tierLabel}
+                    </span>
+                    {done ? (
+                      <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>Completato</span>
+                      </span>
+                    ) : unlocked ? (
+                      <span className="inline-flex items-center gap-1 text-sky-700 dark:text-sky-300">
+                        <Gamepad2 className="h-3.5 w-3.5" />
+                        <span>Sbloccato</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300">
+                        <Lock className="h-3 w-3" />
+                        <span>Lez. {String(game.requiredLessonIndex).padStart(2, '0')}</span>
+                      </span>
+                    )}
                   </div>
-                  <div className="text-xs text-slate-600 dark:text-slate-400">{game.genre}</div>
+
+                  <div className="space-y-1">
+                    <div className="font-display text-sm font-bold text-slate-900 dark:text-white leading-snug">
+                      {game.title.replace(/^Gioco \d \([^)]+\):\s*/, '')}
+                    </div>
+                    <div className="text-xs text-slate-600 dark:text-slate-400">{game.genre}</div>
+                  </div>
                 </div>
 
                 <div className="border-t border-slate-200/90 dark:border-slate-800/80 pt-2 text-[11.5px] text-slate-600 dark:text-slate-400">
@@ -229,40 +227,41 @@ export function GameProjectsSection({
         />
       ) : (
         <article className="space-y-8">
-          {/* Project Overview with 16:9 Scene Preview Banner */}
+          {/* Project Overview Header + Real DX12 Screenshot */}
           <section className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0b111d]">
-            <div className="relative h-48 w-full overflow-hidden bg-[#0c1424] sm:h-60">
-              <img
-                src={GAME_PREVIEW_IMAGES[activeGame.id].src}
-                alt={GAME_PREVIEW_IMAGES[activeGame.id].alt}
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-[#0b111d] via-[#0b111d]/50 to-transparent"
-              />
-              <div className="absolute right-5 bottom-4 left-5 flex flex-wrap items-end justify-between gap-3 sm:right-6 sm:left-6">
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-x-2 text-xs font-mono">
-                    <span className={`font-semibold ${tierStyle.scrimText}`}>
-                      Livello {activeGame.tierLabel}
-                    </span>
-                    <span className="text-slate-400">·</span>
-                    <span className="text-slate-200">{activeGame.genre}</span>
-                    <span className="text-slate-400">·</span>
-                    <span className="text-slate-300">{activeGame.fileName}</span>
-                  </div>
-                  <h2 className="font-display text-xl font-bold tracking-tight text-white sm:text-2xl">
-                    {activeGame.title}
-                  </h2>
-                </div>
-                {isCompleted && (
-                  <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-emerald-300">
-                    <Trophy className="h-3.5 w-3.5" />
-                    <span>Progetto completato</span>
+            <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200/90 dark:border-slate-800/80 px-5 py-4 sm:px-6">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-x-2 text-xs font-mono">
+                  <span className={`font-semibold ${tierStyle.text}`}>
+                    Livello {activeGame.tierLabel}
                   </span>
-                )}
+                  <span className="text-slate-400 dark:text-slate-600">·</span>
+                  <span className="text-slate-700 dark:text-slate-300">{activeGame.genre}</span>
+                  <span className="text-slate-400 dark:text-slate-600">·</span>
+                  <span className="text-slate-600 dark:text-slate-400">{activeGame.fileName}</span>
+                </div>
+                <h2 className="font-display text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+                  {activeGame.title}
+                </h2>
+              </div>
+              {isCompleted && (
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                  <Trophy className="h-3.5 w-3.5" />
+                  <span>Progetto completato</span>
+                </span>
+              )}
+            </div>
+
+            <div className="border-b border-slate-200/90 dark:border-slate-800/80 bg-[#080d17] p-3 sm:p-4">
+              <div className="mx-auto max-w-4xl overflow-hidden rounded-lg border border-slate-700/70 bg-[#050912]">
+                <img
+                  src={GAME_PREVIEW_IMAGES[activeGame.id].src}
+                  alt={GAME_PREVIEW_IMAGES[activeGame.id].alt}
+                  className="block aspect-video w-full object-contain"
+                />
+              </div>
+              <div className="mt-2 text-center font-mono text-[11px] text-slate-400">
+                Screenshot reale 1280×720 eseguito con PyBitEngine DirectX 12 ({activeGame.fileName})
               </div>
             </div>
 
@@ -362,7 +361,7 @@ export function GameProjectsSection({
             />
           </section>
 
-          {/* Interactive Project Completion Verification (Quiz unlocked for Google Account) */}
+          {/* Interactive Project Completion Verification (always accessible, even without login) */}
           <section
             aria-label={`Verifica di completamento ${activeGame.title}`}
             className={`rounded-xl border p-5 sm:p-6 space-y-4 ${
@@ -375,101 +374,64 @@ export function GameProjectsSection({
               <div className="font-mono text-xs font-semibold text-sky-700 dark:text-sky-300">
                 {isCompleted
                   ? 'Progetto verificato e completato'
-                  : isCloudSignedIn
-                    ? 'Verifica pratica del progetto (Quiz Account)'
-                    : 'Completamento del progetto'}
+                  : 'Verifica pratica del progetto'}
               </div>
-              {isCompleted && (
+              {isCompleted ? (
                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                   <CheckCircle2 className="h-4 w-4" />
                   <span>Completato</span>
                 </span>
-              )}
+              ) : !isCloudSignedIn ? (
+                <button
+                  type="button"
+                  onClick={onOpenProgress}
+                  className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-sky-700 dark:text-sky-300 hover:underline cursor-pointer"
+                >
+                  <Sparkles className="h-3 w-3" />
+                  <span>Sincronizza nel cloud con Google</span>
+                </button>
+              ) : null}
             </div>
 
-            {isCloudSignedIn ? (
-              <>
-                <p className="text-sm font-semibold text-slate-900 dark:text-white leading-relaxed">
-                  <InlineMarkdown text={activeGame.quiz.question} />
-                </p>
+            <p className="text-sm font-semibold text-slate-900 dark:text-white leading-relaxed">
+              <InlineMarkdown text={activeGame.quiz.question} />
+            </p>
 
-                <div className="space-y-2">
-                  {shuffledQuiz.options.map((opt, idx) => {
-                    const isRight = idx === shuffledQuiz.correctIndex;
-                    const picked = selectedChoice === idx;
-                    const showRight = isCompleted && isRight;
-                    return (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => handleAnswer(idx)}
-                        className={`flex w-full items-start gap-3 rounded-lg border px-4 py-3 text-left text-xs sm:text-sm transition-colors cursor-pointer ${
-                          showRight || (picked && isRight)
-                            ? 'border-emerald-500/60 bg-emerald-100/70 dark:bg-emerald-500/15 text-emerald-950 dark:text-emerald-100'
-                            : picked && !isRight
-                              ? 'border-amber-500/60 bg-amber-100/70 dark:bg-amber-500/12 text-amber-950 dark:text-amber-100'
-                              : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#080d17] text-slate-800 dark:text-slate-200 hover:border-sky-400 dark:hover:border-sky-500/50 hover:bg-sky-50 dark:hover:bg-[#0e182a]'
-                        }`}
-                      >
-                        <span className="mt-0.5 font-mono text-xs font-semibold text-slate-500 dark:text-slate-400">
-                          {String.fromCharCode(65 + idx)}.
-                        </span>
-                        <span className="leading-relaxed">
-                          <InlineMarkdown text={opt} />
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {wrongAttempt && !isCompleted && (
-                  <div className="flex items-start gap-2.5 rounded-lg border border-amber-300 dark:border-amber-500/35 bg-amber-50 dark:bg-amber-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                    <span>
-                      <InlineMarkdown text={activeGame.quiz.wrongHint} />
-                    </span>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="space-y-3">
-                {!isCompleted && (
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-sm text-slate-700 dark:text-slate-300">
-                      Hai provato il codice di <code className="font-mono text-sky-700 dark:text-sky-300">{activeGame.fileName}</code>?
-                      Segnalo come completato per avanzare nel percorso.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => onCompleteGame(activeGame.id)}
-                      className="inline-flex shrink-0 items-center gap-2 rounded-md bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-emerald-400 cursor-pointer"
-                    >
-                      <CheckCircle2 className="h-4 w-4" />
-                      <span>Segna progetto completato</span>
-                    </button>
-                  </div>
-                )}
-
-                <div className="flex flex-col gap-3 rounded-lg border border-sky-200 dark:border-sky-500/30 bg-white/90 dark:bg-[#080d17] p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-700 dark:text-sky-300">
-                      <Sparkles className="h-3.5 w-3.5" />
-                      <span>Vantaggio Account Google · Quiz di verifica interattivi</span>
-                    </div>
-                    <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                      Accedi con Google per sbloccare il quiz tecnico di questo progetto, tutti i 21
-                      quiz delle lezioni, la Palestra Pro C, le API Preferite e gli appunti personali.
-                    </p>
-                  </div>
+            <div className="space-y-2">
+              {shuffledQuiz.options.map((opt, idx) => {
+                const isRight = idx === shuffledQuiz.correctIndex;
+                const picked = selectedChoice === idx;
+                const showRight = isCompleted && isRight;
+                return (
                   <button
+                    key={idx}
                     type="button"
-                    onClick={onOpenProgress}
-                    className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-md border border-sky-300 dark:border-sky-500/40 bg-sky-50 dark:bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-800 dark:text-sky-200 transition-colors hover:bg-sky-100 dark:hover:bg-sky-500/25 cursor-pointer sm:self-center"
+                    onClick={() => handleAnswer(idx)}
+                    className={`flex w-full items-start gap-3 rounded-lg border px-4 py-3 text-left text-xs sm:text-sm transition-colors cursor-pointer ${
+                      showRight || (picked && isRight)
+                        ? 'border-emerald-500/60 bg-emerald-100/70 dark:bg-emerald-500/15 text-emerald-950 dark:text-emerald-100'
+                        : picked && !isRight
+                          ? 'border-amber-500/60 bg-amber-100/70 dark:bg-amber-500/12 text-amber-950 dark:text-amber-100'
+                          : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#080d17] text-slate-800 dark:text-slate-200 hover:border-sky-400 dark:hover:border-sky-500/50 hover:bg-sky-50 dark:hover:bg-[#0e182a]'
+                    }`}
                   >
-                    <Lock className="h-3.5 w-3.5" />
-                    <span>Sblocca con Account</span>
+                    <span className="mt-0.5 font-mono text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      {String.fromCharCode(65 + idx)}.
+                    </span>
+                    <span className="leading-relaxed">
+                      <InlineMarkdown text={opt} />
+                    </span>
                   </button>
-                </div>
+                );
+              })}
+            </div>
+
+            {wrongAttempt && !isCompleted && (
+              <div className="flex items-start gap-2.5 rounded-lg border border-amber-300 dark:border-amber-500/35 bg-amber-50 dark:bg-amber-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <span>
+                  <InlineMarkdown text={activeGame.quiz.wrongHint} />
+                </span>
               </div>
             )}
 

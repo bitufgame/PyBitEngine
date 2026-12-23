@@ -833,7 +833,7 @@ def build_guidance(name: str, module_id: str, is_normal: bool, dimension: str) -
         tips.append("Abbina sempre `FDx12SetToneMapping(dx, PBE_TONEMAP_ACES, exposure=1.0)` quando usi luci forti (`intensity > 1.0`) così i colori restano vivi invece di diventare bianco bruciato.")
         tips.append("Ricorda di impostare `PBE_MATERIAL_UNLIT` sui testi del punteggio (HUD), laser e magie: così restano sempre luminosi e leggibili anche nelle stanze buie.")
         warnings.append("Se la scena diventa completamente nera dopo aver acceso `FDx12SetLighting`, assicurati di avere almeno una luce accesa o una luce ambientale (`ambient`) maggiore di `0.15`.")
-        limits.append("`radius > 0.0` (raggio della luce in pixel) e `falloff > 0.0` (`2.0` = sfumatura realistica); per SpotLight `0 <= inner_deg <= outer_deg <= 180` gradi.")
+        limits.append("`radius > 0.0` (raggio della luce in pixel), `falloff > 0.0` (`2.0` = sfumatura realistica), `r/g/b` in `[0.0, 1.0]`, `intensity >= 0.0`; per SpotLight `0 <= inner_deg <= outer_deg <= 360` con `outer_deg > 0` (angoli totali del cono in gradi, non metà cono).")
     elif "Bloom" in n:
         tips.append("Imposta `threshold` tra `0.75` e `1.05` con `soft_knee=0.5`: così brillano solo i neon, i laser e le luci intense mentre il resto del gioco rimane nitido.")
         warnings.append("Un `threshold` troppo basso (es. `0.2`) con `intensity` alta fa brillare anche lo sfondo rendendo il gioco abbagliante: abbina sempre `PBE_TONEMAP_ACES`.")
@@ -845,7 +845,7 @@ def build_guidance(name: str, module_id: str, is_normal: bool, dimension: str) -
     elif "Vignette" in n:
         tips.append("Una vignettatura leggera (`intensity=0.35, radius=0.65, softness=0.6`) scurisce delicatamente i bordi e guida l'occhio del giocatore verso il centro. Puoi anche tingerla di rosso per 0.2s quando il giocatore subisce danno!")
         warnings.append("La vignetta copre tutto lo schermo (anche l'HUD): lascia un po' di margine dai bordi per punteggi e vite.")
-        limits.append("`intensity >= 0.0`, `radius` in `[0.0, 2.0]`, `softness > 0.0`; tinta RGB in `[0.0, 1.0]`.")
+        limits.append("`enabled` in `{0, 1}`, `intensity` in `[0.0, 1.0]`, `radius >= 0.0` (nessun tetto fisso a 2.0), `softness > 0.0`; tinta RGB in `[0.0, 1.0]`.")
     elif "Camera" in n or "ScreenToWorld" in n or "WorldToScreen" in n:
         tips.append("Segreto per giochi compatibili con qualsiasi PC: progetta tutto il livello in `1280×720` e aggiorna `FDx12CameraZoom(dx, min(w/1280, h/720))` dentro l'evento `WINDOW_RESIZE`.")
         tips.append("Quando il giocatore clicca col mouse, converti sempre `(mx, my)` con `FDx12ScreenToWorld(dx, mx, my)`: così il clic punta esattamente l'oggetto giusto anche con camera mossa o zoomata.")
@@ -877,8 +877,8 @@ def build_guidance(name: str, module_id: str, is_normal: bool, dimension: str) -
         limits.append("Valori ammessi: `PBE_MATERIAL_LIT (0)` (default, illuminato dalle luci 2D) e `PBE_MATERIAL_UNLIT (1)` (colore pieno indipendente dalle luci).")
     elif "Borrow" in n or "DataBatch" in n or "XYFast" in n or "Palette" in n:
         tips.append("Queste sono le corsie da Formula 1 per decine di migliaia di particelle, stelle o pioggia: scegli `PBE_RECT_GPU_XY_RGBA8_SOA` (solo 12 byte per rettangolo) e aggiorna i dati con `PBE_PACK`.")
-        warnings.append("Non conservare i puntatori ottenuti da `Borrow*` dopo aver aggiunto o tolto rettangoli: se la scena cresce, la memoria interna cambia indirizzo.")
-        limits.append("Fino a `256` colori per palette (`PBE_RECT_PALETTE_MAX`); 3 formati memoria GPU: `12 B` (compatto), `20 B` (default) e `32 B` (HDR).")
+        warnings.append("Con `Borrow*` è il motore C a prendere in prestito i TUOI buffer `ctypes` (`x[]`, `y[]`, `rgba8[]`) senza copiarli: mantienili vivi in Python, non modificarli durante `Dx12Draw` e usali solo su scena densa/contigua.")
+        limits.append("Palette dinamica in heap/GPU (rimosso il tetto fisso di 256 colori); 3 formati memoria GPU: `12 B` (compatto), `20 B` (default) e `32 B` (HDR).")
     elif module_id == "PBE_WINDOW":
         tips.append("Per imparare e testare usa `PBE_WINDOWED` (finestra normale con bordi e misura interna esatta); per il gioco finito puoi passare a schermo intero con `PBE_GAME_FULLSCREEN` o `PBE_BORDERLESS`.")
         warnings.append("Grazie al DPI Awareness v2 integrato, sui PC portatili o monitor 4K con zoom Windows al 125%/150% la finestra riceve pixel reali nitidi: usa sempre l'evento `WINDOW_RESIZE` + `FDx12CameraZoom` per scalare il gioco su ogni PC.")

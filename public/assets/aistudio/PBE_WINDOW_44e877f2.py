@@ -1,0 +1,254 @@
+import ctypes as _c
+import operator as _operator
+import os as _os
+
+_d = _c.WinDLL(
+    _os.path.join(
+        _os.path.dirname(_os.path.abspath(__file__)),
+        "..", "Cdll", "pbe_window.dll"
+    )
+)
+
+_p = _c.c_void_p
+_i = _c.c_int
+_u64 = _c.c_uint64
+
+_d.Window.restype = _p
+_d.Window.argtypes = (_p, _c.c_wchar_p, _i, _i, _i, _i, _u64)
+_d.WindowClose.restype = _i
+_d.WindowClose.argtypes = (_p,)
+_d.NewWinParent.restype = None
+_d.NewWinParent.argtypes = (_p, _p)
+_d.NewWinTitle.restype = None
+_d.NewWinTitle.argtypes = (_p, _c.c_wchar_p)
+_d.NewWinPos.restype = None
+_d.NewWinPos.argtypes = (_p, _i, _i)
+_d.NewWinSize.restype = None
+_d.NewWinSize.argtypes = (_p, _i, _i)
+_d.NewWinFlags.restype = None
+_d.NewWinFlags.argtypes = (_p, _u64)
+_d.WindowSetTransparentRects.restype = _i
+
+class _RECT(_c.Structure):
+    _fields_ = (("left", _c.c_long), ("top", _c.c_long),
+                ("right", _c.c_long), ("bottom", _c.c_long))
+
+_d.WindowSetTransparentRects.argtypes = (_p, _c.POINTER(_RECT), _c.c_uint)
+_d.WindowClearTransparentRects.restype = _i
+_d.WindowClearTransparentRects.argtypes = (_p,)
+RECT = _RECT
+
+# MAX API — direct DLL function pointers.
+# API diretta: puntatori ctypes alle funzioni native.
+# PYTHON POINTER. Create a window.
+Window = _d.Window
+# PYTHON POINTER. Call WindowClose directly in the DLL.
+WindowClose = _d.WindowClose
+# PYTHON POINTER. Call NewWinParent directly in the DLL.
+NewWinParent = _d.NewWinParent
+# PYTHON POINTER. Call NewWinTitle directly in the DLL.
+NewWinTitle = _d.NewWinTitle
+# PYTHON POINTER. Call NewWinPos directly in the DLL.
+NewWinPos = _d.NewWinPos
+# PYTHON POINTER. Call NewWinSize directly in the DLL.
+NewWinSize = _d.NewWinSize
+# PYTHON POINTER. Call NewWinFlags directly in the DLL.
+NewWinFlags = _d.NewWinFlags
+WindowSetTransparentRects = _d.WindowSetTransparentRects
+WindowClearTransparentRects = _d.WindowClearTransparentRects
+
+HWND = _p
+FLAG = _u64
+
+WS_OVERLAPPED = 0x00000000
+WS_POPUP = 0x80000000
+WS_CHILD = 0x40000000
+WS_MINIMIZE = 0x20000000
+WS_VISIBLE = 0x10000000
+WS_DISABLED = 0x08000000
+WS_CLIPSIBLINGS = 0x04000000
+WS_CLIPCHILDREN = 0x02000000
+WS_MAXIMIZE = 0x01000000
+WS_BORDER = 0x00800000
+WS_DLGFRAME = 0x00400000
+WS_CAPTION = 0x00C00000
+WS_VSCROLL = 0x00200000
+WS_HSCROLL = 0x00100000
+WS_SYSMENU = 0x00080000
+WS_THICKFRAME = 0x00040000
+WS_GROUP = 0x00020000
+WS_TABSTOP = 0x00010000
+WS_MINIMIZEBOX = 0x00020000
+WS_MAXIMIZEBOX = 0x00010000
+
+WS_SIZEBOX = WS_THICKFRAME
+WS_TILED = WS_OVERLAPPED
+WS_ICONIC = WS_MINIMIZE
+WS_OVERLAPPEDWINDOW = WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX
+WS_TILEDWINDOW = WS_OVERLAPPEDWINDOW
+WS_POPUPWINDOW = WS_POPUP | WS_BORDER | WS_SYSMENU
+WS_CHILDWINDOW = WS_CHILD
+WS_FIXEDWINDOW = WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX
+WS_BORDERLESS = WS_POPUP
+
+WS_EX_DLGMODALFRAME = 0x00000001 << 32
+WS_EX_NOPARENTNOTIFY = 0x00000004 << 32
+WS_EX_TOPMOST = 0x00000008 << 32
+WS_EX_ACCEPTFILES = 0x00000010 << 32
+WS_EX_TRANSPARENT = 0x00000020 << 32
+WS_EX_MDICHILD = 0x00000040 << 32
+WS_EX_TOOLWINDOW = 0x00000080 << 32
+WS_EX_WINDOWEDGE = 0x00000100 << 32
+WS_EX_CLIENTEDGE = 0x00000200 << 32
+WS_EX_CONTEXTHELP = 0x00000400 << 32
+WS_EX_NOREDIRECTIONBITMAP = 0x00200000 << 32
+WS_EX_LEFT = 0x00000000 << 32
+WS_EX_RIGHTSCROLLBAR = 0x00000000 << 32
+WS_EX_LTRREADING = 0x00000000 << 32
+WS_EX_RIGHT = 0x00001000 << 32
+WS_EX_RTLREADING = 0x00002000 << 32
+WS_EX_LEFTSCROLLBAR = 0x00004000 << 32
+WS_EX_CONTROLPARENT = 0x00010000 << 32
+WS_EX_STATICEDGE = 0x00020000 << 32
+WS_EX_APPWINDOW = 0x00040000 << 32
+WS_EX_LAYERED = 0x00080000 << 32
+WS_EX_NOINHERITLAYOUT = 0x00100000 << 32
+WS_EX_LAYOUTRTL = 0x00400000 << 32
+WS_EX_COMPOSITED = 0x02000000 << 32
+WS_EX_NOACTIVATE = 0x08000000 << 32
+
+WS_EX_OVERLAPPEDWINDOW = WS_EX_WINDOWEDGE | WS_EX_CLIENTEDGE
+WS_EX_PALETTEWINDOW = WS_EX_WINDOWEDGE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST
+
+PBE_FULLSCREEN = 0x00000002 << 32
+PBE_CENTER = 0x00000800 << 32
+PBE_CLIENTSIZE = 0x00008000 << 32
+PBE_HIDECURSOR = 0x00800000 << 32
+PBE_NOPAINT = 0x01000000 << 32
+PBE_CLICKTHROUGH = 0x10000000 << 32
+
+PBE_WINDOWED = WS_OVERLAPPEDWINDOW | WS_VISIBLE | WS_CLIPCHILDREN | WS_CLIPSIBLINGS | WS_EX_APPWINDOW | PBE_CLIENTSIZE | PBE_CENTER
+PBE_RESIZABLE = PBE_WINDOWED
+PBE_STANDARD = PBE_WINDOWED
+PBE_FIXED = WS_FIXEDWINDOW | WS_VISIBLE | WS_CLIPCHILDREN | WS_CLIPSIBLINGS | WS_EX_APPWINDOW | PBE_CLIENTSIZE | PBE_CENTER
+PBE_BORDERLESS = WS_POPUP | WS_VISIBLE | WS_CLIPCHILDREN | WS_CLIPSIBLINGS | WS_EX_APPWINDOW | PBE_CLIENTSIZE | PBE_CENTER
+PBE_FULL = WS_POPUP | WS_VISIBLE | WS_CLIPCHILDREN | WS_CLIPSIBLINGS | WS_EX_APPWINDOW | WS_EX_TOPMOST | PBE_FULLSCREEN
+PBE_GAME_FULLSCREEN = PBE_FULL
+PBE_OVERLAY = WS_POPUP | WS_VISIBLE | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | PBE_CLICKTHROUGH
+
+
+# NORMAL API — immediate commands forwarded to the Window DLL.
+# -----------------------------------------------------------------------------
+# NORMAL. Create a native Win32 window.
+def FWindow(parent: HWND = None, title: str = "PyBitEngine",
+            x: int = 0, y: int = 0, w: int = 800, h: int = 600,
+            flags= PBE_WINDOWED) -> HWND:
+    return Window(parent, title, x, y, w, h, flags)
+
+
+# NORMAL. Close a native Win32 window.
+def FWindowClose(window: HWND) -> int:
+    return WindowClose(window)
+
+
+# NORMAL. Change a window parent.
+def FNewWinParent(window: HWND, new_parent: HWND) -> None:
+    NewWinParent(window, new_parent)
+
+
+# NORMAL. Change a window title.
+def FNewWinTitle(window: HWND, new_title: str) -> None:
+    NewWinTitle(window, new_title)
+
+
+# NORMAL. Change a window position.
+def FNewWinPos(window: HWND, new_x: int, new_y: int) -> None:
+    NewWinPos(window, new_x, new_y)
+
+
+# NORMAL. Change a window size.
+def FNewWinSize(window: HWND, new_w: int, new_h: int) -> None:
+    NewWinSize(window, new_w, new_h)
+
+
+# NORMAL. Change native window flags.
+def FNewWinFlags(window: HWND, new_flags: FLAG) -> None:
+    NewWinFlags(window, new_flags)
+
+
+# NORMAL. Set rectangular client areas that reveal the desktop. Coordinates
+# are (left, top, right, bottom); an empty sequence restores a rectangular window.
+def FWindowSetTransparentRects(window: HWND, rects) -> int:
+    if isinstance(window, bool):
+        return 1400  # ERROR_INVALID_WINDOW_HANDLE
+    try:
+        values = tuple(rects)
+        packed = []
+        for rect in values:
+            coords = tuple(rect)
+            if len(coords) != 4 or any(isinstance(c, bool) for c in coords):
+                return 87  # ERROR_INVALID_PARAMETER
+            vals = tuple(_operator.index(c) for c in coords)
+            if any(v < -0x80000000 or v > 0x7FFFFFFF for v in vals):
+                return 87  # ERROR_INVALID_PARAMETER
+            packed.append(_RECT(*vals))
+    except (TypeError, ValueError, OverflowError):
+        return 87  # ERROR_INVALID_PARAMETER
+    native_rects = (_RECT * len(packed))(*packed) if packed else None
+    return WindowSetTransparentRects(window, native_rects, len(packed))
+
+
+def FWindowClearTransparentRects(window: HWND) -> int:
+    return WindowClearTransparentRects(window)
+
+
+# --- Limiti runtime & pre-allocazione diretta OS ---
+PBE_WINDOW_LIMIT_WINDOWS = 0
+PBE_WINDOW_LIMIT_TRANSPARENT_RECTS = 1
+
+WindowSetLimit = _d.WindowSetLimit
+WindowSetLimit.argtypes = (_c.c_uint32, _c.c_uint64)
+WindowSetLimit.restype = _c.c_int32
+
+WindowGetLimit = _d.WindowGetLimit
+WindowGetLimit.argtypes = (_c.c_uint32, _c.POINTER(_c.c_uint64))
+WindowGetLimit.restype = _c.c_int32
+
+WindowReserve = _d.WindowReserve
+WindowReserve.argtypes = (_c.c_uint32,)
+WindowReserve.restype = _c.c_int32
+
+WindowMemoryStats = _d.WindowMemoryStats
+WindowMemoryStats.argtypes = (_c.POINTER(_c.c_uint64),)
+WindowMemoryStats.restype = _c.c_int32
+
+from .PBE_COMMON import PBE_ERR_INVALID_ARG as _PBE_ERR_INVALID_ARG, _checked_u64 as _mem_u64, _memory_stats_dict as _mem_stats_dict  # noqa: E402
+
+
+def FWindowSetLimit(kind: int, value: int) -> int:
+    k, v = _mem_u64(kind), _mem_u64(value)
+    if k is None or v is None or k > 0xFFFFFFFF:
+        return _PBE_ERR_INVALID_ARG
+    return int(WindowSetLimit(k, v))
+
+
+def FWindowGetLimit(kind: int) -> int:
+    k = _mem_u64(kind)
+    if k is None or k > 0xFFFFFFFF:
+        return _PBE_ERR_INVALID_ARG
+    out = _c.c_uint64(0)
+    rc = int(WindowGetLimit(k, _c.byref(out)))
+    return int(out.value) if rc == 0 else rc
+
+
+def FWindowReserve(transparent_rects: int = 0) -> int:
+    t = _mem_u64(transparent_rects)
+    if t is None or t > 0xFFFFFFFF:
+        return _PBE_ERR_INVALID_ARG
+    return int(WindowReserve(t))
+
+
+def FWindowMemoryStats() -> dict:
+    out = (_c.c_uint64 * 8)()
+    WindowMemoryStats(out)
+    return _mem_stats_dict(out)

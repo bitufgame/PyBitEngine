@@ -14,6 +14,7 @@ import {
   Monitor,
   Search,
   ShieldAlert,
+  SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
 import {
@@ -54,6 +55,7 @@ import {
 import { CodeBlock } from './CodeBlock';
 import { GameProjectsSection } from './GameProjectsSection';
 import { InlineMarkdown } from './InlineMarkdown';
+import { InteractiveEngineLab } from './InteractiveEngineLab';
 import { LockedGateCard } from './LockedGateCard';
 
 interface GuidesViewProps {
@@ -86,6 +88,12 @@ const CHAPTERS: Array<{
     title: '3 Giochi Progressivi',
     shortDesc: 'Facile (2D), Medio (Camera + Labirinto), Difficile (2.5D + Ombre + Batch)',
     icon: Gamepad2,
+  },
+  {
+    id: 'lab',
+    title: 'Laboratorio 2.5D, Luci & Errori',
+    shortDesc: 'Sandbox interattiva con codice live + Dottore degli Errori (sempre libero)',
+    icon: SlidersHorizontal,
   },
   {
     id: 'glossary',
@@ -420,6 +428,13 @@ FDx12CameraLookAt(dx, ${vpResult.cameraCenterX}, ${vpResult.cameraCenterY})  # c
           )}
 
           {/* ============================================================
+              CHAPTER 0A: FREE INTERACTIVE 2.5D/LIGHTS/CAMERA LAB & ERROR DOCTOR
+             ============================================================ */}
+          {activeChapterLock.unlocked && activeChapter === 'lab' && (
+            <InteractiveEngineLab onOpenFunctionByName={onOpenFunctionByName} />
+          )}
+
+          {/* ============================================================
               CHAPTER 1: GOAL WORKFLOWS ("COSA VUOI CREARE? · CATENE COMPLETE")
              ============================================================ */}
           {activeChapterLock.unlocked && activeChapter === 'workflows' && (
@@ -678,7 +693,7 @@ FDx12CameraLookAt(dx, ${vpResult.cameraCenterX}, ${vpResult.cameraCenterY})  # c
                               className="rounded-md border border-amber-200 dark:border-amber-500/15 bg-white/90 dark:bg-[#0c0b09] p-3 space-y-1 text-xs"
                             >
                               <div className="font-semibold text-amber-900 dark:text-amber-200">
-                                Problema: {item.symptom}
+                                Problema: <InlineMarkdown text={item.symptom} />
                               </div>
                               <div className="leading-relaxed text-slate-700 dark:text-slate-300">
                                 <strong className="text-emerald-700 dark:text-emerald-300">Soluzione: </strong>
@@ -883,7 +898,7 @@ FDx12CameraLookAt(dx, ${vpResult.cameraCenterX}, ${vpResult.cameraCenterY})  # c
                             <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200/80 dark:border-slate-800/80 pb-2.5">
                               <h2 className="text-[15px] font-bold text-slate-900 dark:text-white flex items-center gap-2">
                                 <Lock className="h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" />
-                                <span>{item.term}</span>
+                                <span><InlineMarkdown text={item.term} /></span>
                               </h2>
                               <span className={`font-mono text-[11px] font-semibold ${catMeta.accentText}`}>
                                 {catMeta.label}
@@ -919,7 +934,7 @@ FDx12CameraLookAt(dx, ${vpResult.cameraCenterX}, ${vpResult.cameraCenterY})  # c
                         className="pbe-card rounded-xl p-5 space-y-3"
                       >
                         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200/90 dark:border-slate-800/80 pb-2.5">
-                          <h2 className="text-[15px] font-bold text-slate-900 dark:text-white">{item.term}</h2>
+                          <h2 className="text-[15px] font-bold text-slate-900 dark:text-white"><InlineMarkdown text={item.term} /></h2>
                           <div className="flex items-center gap-2 font-mono text-[11px]">
                             <span className={`font-semibold ${catMeta.accentText}`}>
                               {catMeta.label}
@@ -1400,7 +1415,7 @@ FDx12CameraLookAt(dx, ${vpResult.cameraCenterX}, ${vpResult.cameraCenterY})  # c
 
                     <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                       <strong className="text-slate-800 dark:text-slate-200">{selectedPreset.label}:</strong>{' '}
-                      {selectedPreset.note}
+                      <InlineMarkdown text={selectedPreset.note} />
                     </p>
                   </div>
                 </div>
@@ -1670,14 +1685,14 @@ FDx12CameraLookAt(dx, ${vpResult.cameraCenterX}, ${vpResult.cameraCenterY})  # c
               {/* Common Pitfalls: Wrong vs Right */}
               <section className="space-y-4">
                 <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                  6 trappole comuni (e come risolverle subito)
+                  {COMMON_PITFALLS.length} trappole comuni (e come risolverle subito)
                 </h2>
                 <div className="space-y-4">
                   {COMMON_PITFALLS.map((item) => (
                     <div key={item.title} className="pbe-card rounded-lg p-4 sm:p-5 space-y-3">
                       <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
                         <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                        <span>{item.title}</span>
+                        <span><InlineMarkdown text={item.title} /></span>
                       </div>
                       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                         <div className="rounded-md border border-rose-200 dark:border-rose-500/25 bg-rose-50/75 dark:bg-[#150c11] p-3">

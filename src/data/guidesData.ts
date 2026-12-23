@@ -1,5 +1,6 @@
 export type GuideChapterId =
   | 'games'
+  | 'lab'
   | 'workflows'
   | 'glossary'
   | 'effects'
@@ -186,8 +187,8 @@ FDx12ShadowBlockerAlphaAttach(dx, 3, 101, threshold=128)`,
       'Con FDx12ShadowBlockerAlphaAttach e LineAttach il parametro threshold è un intero alpha in [1, 255] (non un float 0.0–1.0).',
     ],
     limits: [
-      'softness ammesso in [0.0, 64.0] px; threshold alpha ammesso in [1, 255].',
-      'I poligoni richiedono almeno 3 vertici finiti non degeneri.',
+      'softness >= 0.0 px (finito, nessun tetto fisso a 64 px); threshold alpha ammesso in [1, 255].',
+      'I poligoni richiedono almeno 3 vertici finiti non degeneri; i RectRounded agganciati proiettano un contorno arrotondato a 28 vertici.',
     ],
     relatedModule: 'PBE_DX12',
     relatedApis: ['FDx12SetShadows', 'FDx12ShadowBlockerAttach', 'FDx12ShadowBlockerAlphaAttach', 'FDx12ShadowBlockerPolygon'],
@@ -241,7 +242,7 @@ FDx12PlanarReflectionPanel(
       'Nei pannelli agganciati (PanelAttach) i punti p0/p1 sono coordinate locali normalizzate rispetto al bersaglio (0..1 = bordo dell’oggetto), non pixel assoluti.',
     ],
     limits: [
-      'opacity in [0.0, 1.0], fade_distance > 0.0, blur >= 0.0; coordinate locali u/v di PanelAttach in [-16.0, 16.0].',
+      'opacity in [0.0, 1.0], fade_distance > 0.0, blur >= 0.0 (nessun tetto fisso); coordinate locali u/v di PanelAttach finite con segmento non degenere.',
     ],
     relatedModule: 'PBE_DX12',
     relatedApis: ['FDx12SetPlanarReflection', 'FDx12PlanarReflectionRect', 'FDx12PlanarReflectionPanel', 'FDx12PlanarReflectionPanelAttach'],
@@ -253,7 +254,7 @@ FDx12PlanarReflectionPanel(
     difficulty: 'Intermedio',
     subtitle: 'Dai spessore tridimensionale a edifici, casse, testi e sprite mantenendo la semplicità di un gioco 2D.',
     howItWorks:
-      'Ogni primitiva PyBitEngine (Rect, Sprite, GIF, Text, Line) possiede una pipeline GPU dedicata all’estrusione 2.5D (*Extrude): solleva la faccia superiore di `height` pixel con inclinazione orizzontale `lean_x` (anch’essa in pixel), ombreggia automaticamente i lati (`shade_front`, `shade_side`) e smussa i bordi (`bevel`). Attivando FDx12SetYSort(dx, True), il renderer ordina automaticamente i personaggi davanti o dietro gli edifici in base alla loro base inferiore Y.',
+      'Ogni primitiva PyBitEngine (Rect, RectRounded, Sprite, GIF, Text, Line) possiede una pipeline GPU dedicata all’estrusione 2.5D (*Extrude): solleva la faccia superiore di `height` pixel con inclinazione orizzontale `lean_x` (anch’essa in pixel), ombreggia automaticamente i lati (`shade_front`, `shade_side`) e smussa i bordi (`bevel`). Sui `RectRounded` lo shader SDF analitico elimina qualsiasi spigolo quadrato e genera ombre arrotondate fedeli a 28 vertici e collisioni esatte lungo gli archi (con sliding tangenziale). Attivando FDx12SetYSort(dx, True), il renderer ordina automaticamente i personaggi davanti o dietro gli edifici in base alla loro base inferiore Y.',
     steps: [
       'Attiva FDx12SetYSort(dx, True) una sola volta dopo FDx12Init per avere l’ordinamento di profondità top-down automatico.',
       'Applica FRectExtrude / FSpriteExtrude / FTextExtrude sugli elementi con volume (muri, palazzi, pilastri, titoli 3D).',
@@ -295,6 +296,7 @@ FDx12PointLight(dx, 1, 650, 360, radius=380.0, falloff=1.8, r=1.0, g=0.82, b=0.5
     tips: [
       'Usa lo stesso `lean_x` in pixel (es. 8.0–12.0 px) — o valori simmetrici +/-8 px rispetto al centro — su tutti gli oggetti della stessa scena così la prospettiva 2.5D risulta coerente ovunque.',
       'Per disattivare dinamicamente l’estrusione di un oggetto (es. un muro che crolla), chiama *Extrude(id, height=0.0).',
+      'Con `FRectRounded` + `FRectExtrude` puoi creare colonne cilindriche, pedane smussate e cornici cave con collisioni fedeli agli angoli curvi.',
     ],
     warnings: [
       'Le hitbox di collisione restano sempre legate al rettangolo base 2D (x, y, w, h), non alla cima estrusa: questo è voluto così il personaggio può camminare dietro la parte alta degli edifici.',
@@ -358,7 +360,7 @@ FDx12SetVignette(
       'Bloom e Vignette si applicano a fine frame: evita di mettere scritte minuscole proprio sugli angoli estremi se intensity della vignetta è alta.',
     ],
     limits: [
-      'Bloom: radius in (0.0, 8.0], soft_knee in [0.0, 1.0], threshold >= 0.0, intensity >= 0.0.',
+      'Bloom: radius > 0.0 finito (nessun tetto fisso a 8.0), soft_knee in [0.0, 1.0], threshold >= 0.0, intensity >= 0.0.',
       'ToneMapping: exposure > 0.0. Vignette: intensity in [0.0, 1.0], radius >= 0.0, softness > 0.0, tinta RGB in [0.0, 1.0].',
     ],
     relatedModule: 'PBE_DX12',
@@ -468,10 +470,224 @@ FLineMaterial(60, PBE_MATERIAL_UNLIT)`,
       'Con PBE_OVERLAY la finestra è click-through (non riceve clic mouse): se vuoi pulsanti cliccabili usa PBE_BORDERLESS + FWindowSetTransparentRects.',
     ],
     limits: [
-      'FLineGradient: max 256 stop; FLineDash: max 256 segmenti; vertici totali linee: 4.194.304.',
+      'FLineGradient e FLineDash: buffer dinamici (nessun tetto fisso a 256); vertici totali linee: 4.194.304; miter_limit >= 1.0 e tolerance > 0.0.',
     ],
     relatedModule: 'PBE_LINE',
     relatedApis: ['FLinePath', 'FLineGradient', 'FLineDash', 'FRectRounded', 'FWindowSetTransparentRects'],
+  },
+  {
+    id: 'hardware-memory',
+    title: 'Memoria Hardware Diretta: VirtualAlloc, Riserve GPU/VRAM & Limiti Runtime',
+    dimension: '2D',
+    difficulty: 'Avanzato',
+    subtitle: 'Pre-alloca blocchi enormi direttamente dal sistema operativo e dalla GPU, monitora VRAM/RAM reali e regola i limiti a runtime.',
+    howItWorks:
+      'Di default ogni modulo mantiene le soglie veloci e sicure di PyBitEngine. Quando devi gestire centinaia di migliaia di entità o rimuovere un limite fisso, puoi usare `*Reserve` per pre-allocare tramite `VirtualAlloc` (>= 256 KB, pagine OS da 4096 B, SoA allineato a 64 B), `*SetLimit` / `*GetLimit` per cambiare o togliere il tetto (`0` = fino alla RAM/VRAM reale), `FDx12Reserve` / `FDx12ReserveVideoMemory` per prenotare buffer GPU e VRAM via DXGI 1.4 (`IDXGIAdapter3`), `FDx12MemoryInfo` per leggere la telemetria live e `FDx12MemoryTrim` per restituire la memoria inutilizzata.',
+    steps: [
+      'Leggi budget VRAM, RAM libera e Resource Binding Tier con FDx12MemoryInfo(dx).',
+      'Se sai in anticipo quante entità creerai, chiama FRectReserve / FSpriteReserve / FLineReserve e FDx12Reserve prima del loop di gioco.',
+      'Imposta eventuali limiti personalizzati (o 0 per togliere il tetto artificiale) con *SetLimit(PBE_*_LIMIT_*, valore).',
+      'A fine livello o in pausa pesante, chiama FDx12MemoryTrim(dx) per ridurre i buffer GPU non più usati.',
+    ],
+    codeTitle: 'Python · Telemetria reale, pre-riserva GPU/VirtualAlloc e limiti runtime',
+    code: `from PyBitEngine import (
+    FDx12MemoryInfo, FDx12ReserveVideoMemory, FDx12Reserve, FDx12MemoryTrim,
+    FRectReserve, FRectMemoryStats,
+    FLineSetLimit, PBE_LINE_LIMIT_VERTICES,
+    FPackAllocAligned, FPackFreeAligned,
+)
+
+# 1. Telemetria reale GPU/VRAM/RAM (DXGI 1.4 + GlobalMemoryStatusEx)
+info = FDx12MemoryInfo(dx)
+print("Tier:", info["resource_binding_tier"], "VRAM MB:", info["vram_local_budget"] // (1024 * 1024))
+
+# 2. Prenota 64 MB di VRAM locale e pre-alloca 200.000 Rect (VirtualAlloc >= 256 KB)
+FDx12ReserveVideoMemory(dx, 64 * 1024 * 1024)
+FRectReserve(slots=200000, colliders=1024, palette_colors=1024)
+FDx12Reserve(dx, rects=200000, sprites=2048, line_vertices=131072)
+print("Rect stats:", FRectMemoryStats())
+
+# 3. Rimuovi il tetto di 4M vertici sulle linee (0 = fino alla RAM/HW)
+FLineSetLimit(PBE_LINE_LIMIT_VERTICES, 0)
+
+# 4. Buffer SIMD/streaming allineato a pagina OS (4096 B)
+ptr = FPackAllocAligned(512 * 1024)
+if ptr:
+    FPackFreeAligned(ptr)
+
+# 5. Quando svuoti la scena, restituisci la VRAM inutilizzata
+FDx12MemoryTrim(dx)
+FDx12ReserveVideoMemory(dx, 0)`,
+    tips: [
+      'I floor di `FDx12Reserve` restano attivi anche dopo frame piccoli evitando distruzioni/ricreazioni continue dei buffer GPU fino a `FDx12MemoryTrim`.',
+      'Usa `FPackAllocAligned` per array temporanei grandi (>= 256 KB): alla `FPackFreeAligned` le pagine fisiche tornano subito a Windows.',
+    ],
+    warnings: [
+      'Con `0` su limiti come `PBE_LINE_LIMIT_VERTICES` o `PBE_MEDIA_LIMIT_FRAMES` l’unico tetto è la RAM/VRAM reale della macchina: valido per scene enormi, ma fai attenzione ai file corrotti.',
+      'Le chiamate `FDx12Reserve` e `FDx12MemoryTrim` vanno eseguite sullo stesso thread che ha creato la finestra.',
+    ],
+    limits: [
+      'La dimensione massima di una singola texture D3D12 resta 16384×16384 px (limite hardware DirectX 12).',
+    ],
+    relatedModule: 'PBE_DX12',
+    relatedApis: ['FDx12MemoryInfo', 'FDx12Reserve', 'FDx12ReserveVideoMemory', 'FDx12MemoryTrim', 'FRectReserve', 'FLineSetLimit', 'FPackAllocAligned'],
+  },
+  {
+    id: 'native-particles-v2',
+    title: 'Particelle Native GPU (PBE_PARTICLE), Blend Additivo & TimeScale',
+    dimension: '2D',
+    difficulty: 'Base',
+    subtitle: 'Fuoco, scintille, esplosioni Burst e slow-motion globale gestiti interamente in C a zero cicli Python.',
+    howItWorks:
+      'Il modulo `PBE_PARTICLE` (`pbe_particle.dll`) aggiorna migliaia di particelle in layout SoA allineato direttamente nel loop C di `FDx12Loop`. Ogni emettitore controlla cono di emissione, velocità min/max, durata di vita, gravità, sfumatura colore e dimensione, `Blend` (`PBE_BLEND_ADDITIVE` somma le luci) e risponde automaticamente a `FDx12SetTimeScale(dx, scale)` per effetti bullet-time.',
+    steps: [
+      'Crea un emettitore con `FParticleEmitterCreate(id, x, y, max_particles=1024)`.',
+      'Imposta fisica e aspetto con `FParticleEmitterConfig`, `FParticleEmitterColor`, `FParticleEmitterSize` e `FParticleEmitterGravity`.',
+      'Per fuoco/magia attiva `FParticleEmitterBlend(id, PBE_BLEND_ADDITIVE)` + `FParticleEmitterMaterial(id, PBE_MATERIAL_UNLIT)` e accendi `FDx12SetBloom`.',
+      'Avvia il flusso continuo con `FParticleEmitterStart(id)` oppure spara un’esplosione istantanea con `FParticleEmitterBurst(id, 120)`.',
+    ],
+    codeTitle: 'Python · Emettitore Fuoco + Esplosione Burst + Slow-Motion',
+    code: `from PyBitEngine import (
+    FParticleEmitterCreate, FParticleEmitterConfig, FParticleEmitterColor,
+    FParticleEmitterSize, FParticleEmitterGravity, FParticleEmitterBlend,
+    FParticleEmitterMaterial, FParticleEmitterStart, FParticleEmitterBurst,
+    FDx12SetBloom, FDx12SetTimeScale,
+    PBE_BLEND_ADDITIVE, PBE_MATERIAL_UNLIT,
+)
+
+# 1. Bloom HDR per far brillare le particelle additive
+FDx12SetBloom(dx, 1, threshold=0.72, intensity=1.1, radius=1.5, soft_knee=0.45)
+
+# 2. Emettitore continuo (fiamma)
+FParticleEmitterCreate(1, 640.0, 520.0, max_particles=1024)
+FParticleEmitterConfig(1, cone_angle_deg=-90.0, cone_spread_deg=38.0, speed_min=90.0, speed_max=220.0, life_min=0.45, life_max=1.1, rate=180.0)
+FParticleEmitterColor(1, (1.0, 0.72, 0.20, 1.0), (0.95, 0.15, 0.05, 0.0))
+FParticleEmitterSize(1, 14.0, 2.0)
+FParticleEmitterGravity(1, 0.0, -45.0)
+FParticleEmitterBlend(1, PBE_BLEND_ADDITIVE)
+FParticleEmitterMaterial(1, PBE_MATERIAL_UNLIT)
+FParticleEmitterStart(1)
+
+# 3. Esplosione istantanea (Burst) + Slow-Motion cinematografico
+FParticleEmitterBurst(1, 120)
+FDx12SetTimeScale(dx, 0.35)`,
+    tips: [
+      'Usa `rate=0.0` su un emettitore dedicato alle esplosioni e richiama `FParticleEmitterMove(id, x, y)` + `FParticleEmitterBurst(id, 100)` a ogni impatto!',
+      'Chiama `FParticleCount()` per monitorare il numero esatto di particelle vive in scena.',
+    ],
+    warnings: [
+      'Senza chiamare `FParticleEmitterStart(id)` o `FParticleEmitterBurst(id, count)` l’emettitore resta inattivo con 0 particelle.',
+    ],
+    limits: [
+      'Capacità regolabile via `FParticleSetLimit(PBE_PARTICLE_LIMIT_EMITTERS / PARTICLES, valore)` e pre-allocabile con `FParticleReserve`.',
+    ],
+    relatedModule: 'PBE_PARTICLE',
+    relatedApis: ['FParticleEmitterCreate', 'FParticleEmitterConfig', 'FParticleEmitterBlend', 'FParticleEmitterBurst', 'FDx12SetTimeScale'],
+  },
+  {
+    id: 'tilemap-clip-easing-v2',
+    title: 'Tilemap GPU, Clip Rect (Scissor), Tipografia Pro & Curve di Easing',
+    dimension: '2D',
+    difficulty: 'Intermedio',
+    subtitle: 'Livelli a griglia con frustum culling, pannelli scrollabili ritagliati in GPU, testi con contorno/ombra e animazioni elastiche.',
+    howItWorks:
+      '`FTilemapCreate` disegna solo i tasselli visibili nella camera da un singolo atlas PNG (`-1` = cella vuota). `FDx12ClipRect` definisce fino a 255 rettangoli scissor (`1..255`) applicabili a rettangoli, testi, sprite, tilemap e particelle (`0` = nessun ritaglio). Le 8 curve `PBE_EASE_*` + `OnAnimDone` animano la UI senza matematica manuale.',
+    steps: [
+      'Carica il tileset con `FSpriteLoad`, crea la mappa con `FTilemapCreate` e riempila con `FTilemapSetRegion`.',
+      'Crea uno slot di ritaglio GPU con `FDx12ClipRect(dx, 1, x, y, w, h)` e aggancialo con `FTextClip(id, 1)` / `FRectClip(id, 1)`.',
+      'Formatta il testo con `FTextSetMaxWidth`, `FTextSetAlign`, `FTextOutline` e `FTextShadow`.',
+      'Applica `FRectSetEase(id, PBE_EASE_OUT_BACK)` e `FRectOnAnimDone(id, callback)` prima di avviare `FRectGoTo`.',
+    ],
+    codeTitle: 'Python · Tilemap + Clip Rect GPU + Testo Outline/Multilinea + Easing',
+    code: `from PyBitEngine import (
+    FSpriteLoad, FTilemapCreate, FTilemapSetRegion, FTilemapZ,
+    FDx12ClipRect, FRectRounded, FRectClip, FRectSetEase, FRectOnAnimDone,
+    FText, FTextSetMaxWidth, FTextSetAlign, FTextOutline, FTextShadow, FTextClip,
+    PBE_EASE_OUT_BACK, PBE_TEXT_ALIGN_CENTER,
+)
+
+# 1. Tilemap 16x10 da atlas 4x4 (frustum culling automatico)
+atlas = FSpriteLoad("assets/tileset.png")
+FTilemapCreate(1, atlas, 0.0, 0.0, 48.0, 48.0, 16, 10, atlas_cols=4, atlas_rows=4)
+FTilemapSetRegion(1, 0, 8, 16, 2, [0] * 32)
+FTilemapZ(1, -20)
+
+# 2. Area ritagliata GPU (slot 1) + testo multilinea centrato con contorno e ombra
+FDx12ClipRect(dx, 1, 80.0, 80.0, 420.0, 220.0)
+FRectRounded(50, 80.0, 80.0, 420.0, 220.0, 12.0, 0.07, 0.10, 0.18, 0.92)
+FRectClip(50, 1)
+FRectSetEase(50, PBE_EASE_OUT_BACK)
+FRectOnAnimDone(50, lambda eid, kind: print("Done:", eid, kind))
+
+FText(51, 96.0, 100.0, "Dialogo multilinea ritagliato dentro il pannello UI!", "Segoe UI", 22.0, 1.0, 1.0, 1.0)
+FTextSetMaxWidth(51, 388.0)
+FTextSetAlign(51, PBE_TEXT_ALIGN_CENTER)
+FTextOutline(51, 1.5, 0.04, 0.06, 0.12, 1.0)
+FTextShadow(51, 2.0, 3.0, 0.0, 0.0, 0.0, 0.65, 0.10)
+FTextClip(51, 1)`,
+    tips: [
+      'Usa `FTextMeasure(text, font, size, max_width)` per calcolare in anticipo l’altezza esatta del box prima di creare lo sfondo.',
+      'Passa `clip_id = 0` a `FRectClip` / `FTextClip` per disattivare il ritaglio su un singolo oggetto.',
+    ],
+    warnings: [
+      'Gli slot validi per `FDx12ClipRect` vanno da `1` a `255` (`PBE_CLIP_RECT_MAX = 256`): lo slot `0` significa sempre «nessun clip».',
+      '`FTextSetAlign` richiede `FTextSetMaxWidth(id, width > 0)` per sapere rispetto a quale larghezza centrare o allineare a destra.',
+    ],
+    limits: [
+      '255 slot Clip Rect attivi contemporaneamente (`1..255`). 8 curve di easing (`PBE_EASE_LINEAR` .. `PBE_EASE_SMOOTHSTEP`).',
+    ],
+    relatedModule: 'PBE_TEXT',
+    relatedApis: ['FTilemapCreate', 'FDx12ClipRect', 'FTextOutline', 'FTextSetMaxWidth', 'FRectSetEase', 'FRectOnAnimDone'],
+  },
+  {
+    id: 'raycast-hierarchy-audio-v2',
+    title: 'Raycast, Gerarchia Parent-Child, Audio Spaziale & Scene Tags',
+    dimension: '2D',
+    difficulty: 'Intermedio',
+    subtitle: 'Linea di vista istantanea, torrette agganciate al giocatore, mixer audio a 4 bus e cambio livello in una riga.',
+    howItWorks:
+      '`FWorldAttach` propaga posizione e rotazione dal genitore ai figli in C; `FWorldRaycast` e `FWorldQueryCircle` eseguono interrogazioni spaziali filtrate da `PBE_QUERY_*`; `PBE_AUDIO` separa `MASTER/MUSIC/SFX/UI` con streaming dal disco e spazializzazione 2D; `FSceneBeginTag`/`FSceneFreeTag` raggruppa e libera interi livelli cross-modulo.',
+    steps: [
+      'Avvolgi la creazione del livello tra `FSceneBeginTag(1)` e `FSceneEndTag()`.',
+      'Aggancia accessori al personaggio con `FWorldAttach(..., flags=PBE_ATTACH_ALL)` e orbite in gradi con `FWorldOrbitDeg`.',
+      'Usa `FWorldRaycast` per laser/linea di vista e `FWorldQueryCircle` per danni ad area.',
+      'Instrada la musica su `FAudioStreamOpen(..., bus=PBE_AUDIO_BUS_MUSIC)` e gli effetti su `FAudioPlayOneShotEx(..., bus=PBE_AUDIO_BUS_SFX)` con `FAudioSetSpatial`.',
+    ],
+    codeTitle: 'Python · Gerarchia + Raycast + Audio Bus/Spaziale + Scene Tag',
+    code: `from PyBitEngine import (
+    FSceneBeginTag, FSceneEndTag, FSceneFreeTag,
+    FWorldAttach, FWorldOrbitDeg, FWorldRaycast, FWorldQueryCircle,
+    FAudioBusVolume, FAudioStreamOpen, FAudioSetSpatial, FAudioPlayOneShotEx,
+    PBE_WORLD_RECT, PBE_ATTACH_ALL, PBE_QUERY_RECT, PBE_QUERY_ALL,
+    PBE_AUDIO_BUS_MUSIC, PBE_AUDIO_BUS_SFX,
+)
+
+# 1. Raggruppa le entità del livello sotto tag=1
+FSceneBeginTag(1)
+FWorldAttach(PBE_WORLD_RECT, 21, PBE_WORLD_RECT, 20, off_x=28.0, off_y=-12.0, off_rot=0.0, flags=PBE_ATTACH_ALL)
+FWorldOrbitDeg(PBE_WORLD_RECT, 22, PBE_WORLD_RECT, 20, 72.0, 120.0)
+FSceneEndTag()
+
+# 2. Linea di vista e radar circolare
+hit = FWorldRaycast(320.0, 360.0, 1.0, 0.0, 600.0, PBE_QUERY_RECT)
+nearby = FWorldQueryCircle(320.0, 360.0, 160.0, PBE_QUERY_ALL, 64)
+
+# 3. Mixer audio + streaming + effetto spaziale 2D
+FAudioBusVolume(PBE_AUDIO_BUS_MUSIC, 0.55)
+FAudioStreamOpen(1, "assets/theme.mp3", loop=True, bus=PBE_AUDIO_BUS_MUSIC)
+FAudioSetSpatial(sfx_id, 540.0, 360.0, 320.0, 360.0, 600.0)
+FAudioPlayOneShotEx(sfx_id, volume=0.9, pan=0.0, pitch=1.08, bus=PBE_AUDIO_BUS_SFX)`,
+    tips: [
+      'A fine livello ti basta chiamare `FSceneFreeTag(1)` per liberare automaticamente tutti i Rect, Sprite, Text, Line e Particle creati dentro quel tag.',
+    ],
+    warnings: [
+      'Con `FWorldAttach`, non eliminare il genitore senza prima staccare o rimuovere i figli, oppure usa `FSceneFreeTag` sullo stesso tag.',
+    ],
+    limits: [
+      '4 Audio Bus fissi (`MASTER=0`, `MUSIC=1`, `SFX=2`, `UI=3`). Query bitmask `PBE_QUERY_ALL = 0x0F`.',
+    ],
+    relatedModule: 'PBE_WORLD',
+    relatedApis: ['FWorldAttach', 'FWorldRaycast', 'FWorldQueryCircle', 'FAudioBusVolume', 'FAudioStreamOpen', 'FSceneBeginTag'],
   },
 ];
 
@@ -806,8 +1022,8 @@ def print_frame_timings():
     keyPoints: [
       'Moduli scena, audio, luci puntiformi/spot e `PBE_WORLD` (`FRect*`, `FText*`, `FSprite*`, `FLine*`, `FMediaGif*`, `FAudio*`, `FDx12PointLight*`): **`0` (`PBE_OK`) = successo**, numero negativo `PBE_ERR_*` (`-1`..`-6`) = errore; le versioni `*Batch` restituiscono il conteggio applicato `>= 0`.',
       'Controlli renderer/camera/post-processing `PBE_DX12` (`FDx12Camera*`, `FDx12SetBloom`, `FDx12SetLighting`, `FDx12SetShadows`, `FDx12SetYSort`, `FDx12PlanarReflectionRect`, `FDx12SetVSync`, `FDx12SetProfiling`): convenzione Win32/DX12 **`1` = successo, `0` = fallimento**, con codice `HRESULT` dettagliato via `FDx12LastError()`.',
-      'Operazioni finestra `PBE_WINDOW` (`FWindowClose`, `FWindowSetTransparentRects`, `FWindowClearTransparentRects`): codici Win32 **`0` (`ERROR_SUCCESS`) = successo**, valore **positivo `> 0`** = errore Win32 (es. `1400` `ERROR_INVALID_WINDOW_HANDLE`); `FNewWin*` restituisce `None` (`void`).',
-      'Predicati (`*Exists`, `*HitTest`, `FAudioIsPlaying`, `FWorldIntersects`, `FDx12Alive`, `FDx12PollEvents`, `FDx12ScalingIsNone`): le varianti `F*` restituiscono `bool` (`True`/`False`), mentre le controparti dirette MAX restituiscono **`1` (vero) o `0` (falso)** — mai `0 = OK`.',
+      'Operazioni finestra `PBE_WINDOW` (`FWindowClose`, `FWindowSetTransparentRects`, `FWindowClearTransparentRects`, `FWindowSetCursor`, `FWindowSetCursorFile`, `FWindowResetCursor`): codici Win32 **`0` (`ERROR_SUCCESS`) = successo**, valore **positivo `> 0`** = errore Win32 (es. `1400` `ERROR_INVALID_WINDOW_HANDLE`, `87` `ERROR_INVALID_PARAMETER`); `FWindowGetCursor` restituisce l’ID `PBE_CURSOR_*` o `None` (usa `is None` perché `PBE_CURSOR_ARROW == 0`!); `FNewWin*` restituisce `None` (`void`).',
+      'Predicati (`*Exists`, `*HitTest`, `FEventWidgetHitTest`, `FEventWidgetIsHovered`, `FAudioIsPlaying`, `FWorldIntersects`, `FDx12Alive`, `FDx12PollEvents`, `FDx12ScalingIsNone`): le varianti `F*` restituiscono `bool` (`True`/`False`), mentre le controparti dirette MAX restituiscono **`1` (vero) o `0` (falso)** — mai `0 = OK`.',
     ],
     codeTitle: 'Python · Controllo corretto dei 4 tipi di ritorno reali del motore',
     code: `from PyBitEngine import (
@@ -898,7 +1114,8 @@ export const PERFORMANCE_LADDER: PerformanceLadderTier[] = [
     entityTarget: '1.000 – 100.000+ entità',
     headline: 'Profiler DX12, SIMD, Banda 12 B e Spatial Grid',
     techniques: [
-      'Misura prima con FDx12SetProfiling + FDx12ProfileNs (SCENE vs GPU vs PRESENT)',
+      'Misura prima con FDx12SetProfiling + FDx12ProfileNs (SCENE vs GPU vs PRESENT) e FDx12MemoryInfo',
+      'Pre-alloca con FRectReserve + FDx12Reserve (+ VirtualAlloc / FPackAllocAligned) e rilascia con FDx12MemoryTrim',
       'Spedisci blocchi in GPU con FRectBatch / RectBatchRangeXYFast + PBE_RECT_GPU_XY_RGBA8_SOA',
       'Elimina allocazioni nel loop (NewFloats + PackOffsetXY) e usa una Spatial Hash Grid O(N)',
     ],
@@ -918,72 +1135,114 @@ export const ENGINE_LIMITS: EngineLimitRow[] = [
   {
     subsystem: 'PBE_DX12 · Bloom',
     limitName: 'radius / soft_knee',
-    exactValue: 'radius ∈ (0, 8.0] · soft_knee ∈ [0, 1]',
+    exactValue: 'radius > 0.0 · soft_knee ∈ [0, 1]',
     practicalMeaning:
-      'Controlla ampiezza e morbidezza dell’alone luminoso: se passi numeri fuori intervallo o non validi (NaN), il motore rifiuta la chiamata restituendo -5 (PBE_ERR_INVALID_ARG).',
+      'Controlla ampiezza e morbidezza dell’alone luminoso (nessun tetto fisso a 8.0): valori non positivi o non validi (NaN/Inf) vengono rifiutati.',
   },
   {
     subsystem: 'PBE_DX12 · Ombre PCF',
     limitName: 'softness / alpha threshold',
-    exactValue: 'softness ∈ [0, 64] px · threshold ∈ [1, 255]',
+    exactValue: 'softness ≥ 0.0 px · threshold ∈ [1, 255]',
     practicalMeaning:
-      'softness = 0 fa ombre nette, > 0 le sfuma in GPU (5-tap PCF); threshold decide quali pixel trasparenti di Sprite/GIF/Linee sono abbastanza opachi da fare ombra.',
+      'softness = 0 fa ombre nette, > 0 le sfuma in GPU (5-tap PCF, nessun tetto fisso a 64 px); i RectRounded proiettano ombre arrotondate fedeli alla curva.',
   },
   {
     subsystem: 'PBE_DX12 · Griglia Procedurale',
-    limitName: 'PROCEDURAL_PALETTE_MAX',
-    exactValue: '32 colori',
+    limitName: 'StructuredBuffer<uint> Palette',
+    exactValue: 'Palette dinamica GPU',
     practicalMeaning:
-      'Numero massimo di colori nella tavolozza della griglia disegnata direttamente in GPU senza creare rettangoli singoli.',
+      'La tavolozza della griglia procedurale risiede in un buffer GPU dinamico senza il vecchio limite fisso di 32 colori.',
   },
   {
     subsystem: 'PBE_RECT · Palette & Formati',
-    limitName: 'PBE_RECT_PALETTE_MAX',
-    exactValue: '256 colori · 12 / 20 / 32 B/rect',
+    limitName: 'Palette dinamica · Formati GPU',
+    exactValue: 'Palette dinamica · 12 / 20 / 32 B/rect',
     practicalMeaning:
-      'Quanta memoria video occupa ogni rettangolo: 20 B (default, perfetto per iniziare), 12 B (XY_RGBA8_SOA per 100.000 particelle), 32 B (colori HDR ad altissima precisione).',
+      'La palette dei Rect cresce dinamicamente in heap/GPU (rimosso il tetto fisso di 256 colori); 20 B default, 12 B XY_RGBA8_SOA, 32 B HDR.',
   },
   {
     subsystem: 'PBE_SPRITE · Texture GPU',
     limitName: 'SPRITE_MAX_TEX_DIM / TIER2_SLOTS',
-    exactValue: '16384×16384 px · 4096 slot bindless',
+    exactValue: '16384×16384 px · Tier 3 illimitati (Tier 2: 16384)',
     practicalMeaning:
-      'Ogni immagine può arrivare a 16K pixel; puoi avere fino a 4.096 immagini diverse caricate in VRAM. Carica ogni file una volta sola con FSpriteLoad e riusalo con FSpriteTex.',
+      'Ogni immagine arriva a 16K pixel; su GPU Tier 3 gli slot bindless sono dinamici illimitati (16384 su Tier 2). Le normal map possono avere dimensioni indipendenti dallo sprite.',
   },
   {
     subsystem: 'PBE_TEXT · Atlas Glifi SDF',
     limitName: 'ATLAS_MIN / ATLAS_MAX_SIZE',
-    exactValue: '1024 px → 4096×4096 px (cella max 256 px)',
+    exactValue: '1024 px → 16384×16384 px (cella max 512 px)',
     practicalMeaning:
-      'Le lettere vengono salvate in una mappa SDF nitida a qualsiasi zoom che cresce da sola fino a 4096 px: riutilizza 2–3 font coerenti in tutto il gioco per non riempirla.',
+      'L’atlas SDF cresce pigramente fino al limite hardware D3D12 di 16384×16384 px con supporto glifi fino a 512 px per cella.',
   },
   {
     subsystem: 'PBE_LINE · Vettori & Stili',
     limitName: 'MAX_VERTICES / STOPS / DASH',
-    exactValue: '4.194.304 vertici · 256 gradient · 256 dash',
+    exactValue: '4.194.304 vertici · gradient/dash dinamici · miter_limit ≥ 1',
     practicalMeaning:
-      'Polilinee fino a 1 milione di punti; miter_limit <= 1000 evita punte infinite negli angoli stretti; tolerance <= 64 px regola la morbidezza delle curve Bézier.',
+      'Polilinee fino a 1 milione di punti; gradienti e pattern dash sono dinamici senza tetto a 256; miter_limit ≥ 1.0 e tolerance > 0.0 senza tetti fissi.',
   },
   {
     subsystem: 'PBE_MEDIA · GIF Animate',
     limitName: 'MEDIA_MAX_FRAMES / CANVAS_BYTES',
-    exactValue: '4096 frame · 16384 px · 256 MB · speed ≤ 10000',
+    exactValue: '65536 frame · 16384 px · 1 GB · speed > 0',
     practicalMeaning:
       'Attenzione: gli sprite GIF condividono la stessa numerazione ID di PBE_SPRITE, quindi non usare lo stesso ID per una GIF e uno Sprite statico.',
   },
   {
     subsystem: 'PBE_AUDIO · XAudio2 + MF',
     limitName: 'AUDIO_MAX_PCM_BYTES',
-    exactValue: '512 MB PCM per traccia · vol [0..1] · pan [-1..+1]',
+    exactValue: '2 GB PCM per traccia · vol [0..1] · pan [-1..+1]',
     practicalMeaning:
-      'I file WAV e MP3 vengono spacchettati in RAM (PCM) per suonare senza alcun ritardo: 512 MB bastano per circa 50 minuti di audio stereo per singola traccia!',
+      'I file WAV e MP3 vengono decodificati in RAM (PCM) per suonare senza ritardo: 2 GB bastano per oltre 3 ore di audio stereo per singola traccia.',
   },
   {
     subsystem: 'PBE_EVENT · Thread & Drag',
     limitName: 'Thread Affinity & Drag Threshold',
-    exactValue: 'Solo thread finestra · drag ≥ 4 px',
+    exactValue: 'Solo thread finestra · drag ≥ 4 px (configurabile)',
     practicalMeaning:
-      'Gli eventi vanno registrati dal codice principale (thread che ha creato la finestra), altrimenti restituiscono -6 (PBE_EV_WRONG_THREAD). Il trascinamento scatta dopo almeno 4 px.',
+      'Gli eventi vanno registrati dal codice principale (thread che ha creato la finestra), altrimenti restituiscono -6 (PBE_EV_WRONG_THREAD). La soglia drag è di default 4 px ma è modificabile via FEventSetLimit(PBE_EVENT_LIMIT_DRAG_PX, px).',
+  },
+  {
+    subsystem: 'Tutti i moduli · Limiti Runtime & VirtualAlloc',
+    limitName: '*SetLimit / *GetLimit / *Reserve / *MemoryStats',
+    exactValue: 'Default attuali · 0 = solo limite RAM/VRAM/HW',
+    practicalMeaning:
+      'Ogni modulo mantiene le soglie predefinite veloci e sicure ma espone *SetLimit / *GetLimit per cambiarle a runtime (0 = illimitato fino alla RAM/VRAM reale o al limite hardware DX12), *Reserve per pre-allocare direttamente via VirtualAlloc (≥ 256 KB, pagine da 4096 B, SoA allineato a 64 B) e *MemoryStats per la telemetria live.',
+  },
+  {
+    subsystem: 'PBE_DX12 · DXGI 1.4 & VRAM',
+    limitName: 'FDx12Reserve / FDx12MemoryTrim / FDx12MemoryInfo / FDx12ReserveVideoMemory',
+    exactValue: 'IDXGIAdapter3 + GlobalMemoryStatusEx',
+    practicalMeaning:
+      'Pre-alloca i buffer GPU DEFAULT/UPLOAD e l’heap SRV bindless evitando riallocazioni nei frame critici (floor persistente fino a FDx12MemoryTrim), prenota VRAM locale via DXGI SetVideoMemoryReservation e interroga budget VRAM/RAM/Binding Tier reali.',
+  },
+  {
+    subsystem: 'PBE_PACK · Allocatore Allineato',
+    limitName: 'FPackAllocAligned / FPackFreeAligned / FPackAlignedBuffer',
+    exactValue: '64 B (< 256 KB) · 4096 B VirtualAlloc (≥ 256 KB)',
+    practicalMeaning:
+      'Restituisce buffer allineati direttamente per SIMD/AVX2 e streaming zero-copy; `FPackAlignedBuffer` aggiunge cleanup RAII automatico con `with`.',
+  },
+  {
+    subsystem: 'PBE_PARTICLE · Emettitori SoA',
+    limitName: 'PBE_PARTICLE_LIMIT_EMITTERS / PARTICLES',
+    exactValue: 'Limiti configurabili a runtime · 0 = fino alla RAM',
+    practicalMeaning:
+      'Simula particelle in layout SoA contiguo dentro `FDx12Loop`, con supporto nativo a Blend Mode, Clip Rect, TimeScale e Scene Tags.',
+  },
+  {
+    subsystem: 'PBE_DX12 · Clip Rect (Scissor)',
+    limitName: 'PBE_CLIP_RECT_MAX',
+    exactValue: '256 slot (0 = nessun ritaglio, 1..255 attivi)',
+    practicalMeaning:
+      'Consente fino a 255 aree di ritaglio hardware indipendenti per scrollbox, chat, inventari e minimappe su tutti i moduli grafici.',
+  },
+  {
+    subsystem: 'PBE_AUDIO · Mixer Bus & Streaming',
+    limitName: 'PBE_AUDIO_BUS_MASTER / MUSIC / SFX / UI',
+    exactValue: '4 submix bus · streaming disco + pitch + spaziale 2D',
+    practicalMeaning:
+      'Separa i volumi di gioco in 4 bus gerarchici XAudio2, permette streaming di tracce lunghe senza riempire la RAM e ripristina la periferica con FAudioRecover.',
   },
 ];
 
@@ -1029,5 +1288,53 @@ export const COMMON_PITFALLS: PitfallItem[] = [
     wrong: 'win = FWindow(None, "Gioco", 0, 0, 1920, 1080, PBE_WINDOWED)  # taglia su laptop 1366x768',
     right: 'Progetta su 1280x720 + aggiorna FDx12CameraZoom(dx, min(w/1280, h/720)) in WINDOW_RESIZE',
     why: 'pbe_window.c usa pixel reali nitidi (Per-Monitor DPI Awareness V2): progettare su 1280×720 e scalare tramite camera garantisce che il gioco si veda bene sia su un vecchio portatile sia su un monitor 4K.',
+  },
+  {
+    title: 'Passare un `tex_id` a `FSprite` invece di usare `FSpriteTex`',
+    wrong: 'tex = FSpriteLoad("hero.png"); FSprite(10, 100, 100, tex)  # FSprite vuole un percorso file!',
+    right: 'tex = FSpriteLoad("hero.png"); FSpriteTex(10, 100, 100, tex)  # oppure FSprite(10, 100, 100, "hero.png")',
+    why: '`FSprite(id, x, y, path)` accetta un percorso file stringa/Path e carica la texture per te; se hai già caricato l’immagine una sola volta con `FSpriteLoad` per condividerla tra molti nemici o uno Sprite Sheet, devi creare gli sprite con `FSpriteTex(id, x, y, tex_id)`.',
+  },
+  {
+    title: 'Usare `if not FWindowGetCursor(win):` invece di `is None`',
+    wrong: 'if not FWindowGetCursor(win): print("Errore!")  # Falso positivo quando il cursore è freccia (0)!',
+    right: 'cur = FWindowGetCursor(win)\nif cur is None: print("Finestra non valida")',
+    why: '`PBE_CURSOR_ARROW` vale `0` e in Python lo zero è falsy! Controlla sempre `cur is None` per distinguere il cursore freccia valido (`0`) da un errore (`None`).',
+  },
+  {
+    title: 'Passare `cap`, `join` o `closed` come posizionali a `FLine`',
+    wrong: 'FLine(1, pts, 4.0, (1, 1, 1, 1), 0, PBE_LINE_CAP_ROUND)  # TypeError!',
+    right: 'FLine(1, pts, 4.0, (1, 1, 1, 1), 0, cap=PBE_LINE_CAP_ROUND, closed=True)',
+    why: 'In `FLine`, `FLinePath` e `FLinePolyline` i parametri dopo `*` (`cap`, `join`, `miter_limit`, `tolerance`, `closed`) sono **keyword-only**: vanno sempre scritti per nome.',
+  },
+  {
+    title: 'Controllare `== 0` su funzioni `PBE_DX12` invece di `== 1`',
+    wrong: 'if FDx12SetBloom(dx, 1, 0.8, 0.5) == 0: print("Bloom attivo!")  # Al contrario!',
+    right: 'if FDx12SetBloom(dx, 1, 0.8, 0.5) != 1: print("Errore:", hex(FDx12LastError() & 0xFFFFFFFF))',
+    why: 'A differenza di `PBE_RECT` (`0 = PBE_OK`), i setter `PBE_DX12` (camera, bloom, ombre, riflessi, tone mapping) seguono la convenzione Win32 `BOOL`: restituiscono `1` per successo e `0` per errore!',
+  },
+  {
+    title: 'Usare lo slot `0` in `FDx12ClipRect` invece di `1..255`',
+    wrong: 'FDx12ClipRect(dx, 0, 100.0, 100.0, 300.0, 200.0)  # Slot 0 è riservato!',
+    right: 'FDx12ClipRect(dx, 1, 100.0, 100.0, 300.0, 200.0); FRectClip(10, 1)',
+    why: 'In `pbe_dx12.c` lo slot `clip_id = 0` significa sempre «nessun ritaglio» (disattiva il clip su un’entità). I rettangoli scissor configurabili sono gli slot da `1` a `255` (`PBE_CLIP_RECT_MAX = 256`).',
+  },
+  {
+    title: 'Chiamare `FTextSetAlign` senza impostare `FTextSetMaxWidth`',
+    wrong: 'FText(10, 100, 100, "Ciao", "Segoe UI", 24, 1, 1, 1); FTextSetAlign(10, PBE_TEXT_ALIGN_CENTER)',
+    right: 'FTextSetMaxWidth(10, 400.0); FTextSetAlign(10, PBE_TEXT_ALIGN_CENTER)',
+    why: 'L’allineamento centrato o a destra allinea le righe dentro la casella larga `max_width_px`: se `max_width_px` resta `0.0` (nessun wrapping), il motore non ha una larghezza su cui centrare il testo.',
+  },
+  {
+    title: 'Dimenticare `return False` in `FNewWindowCloseEvent` per annullare la chiusura',
+    wrong: 'FNewWindowCloseEvent(win, lambda: mostra_popup_salva())  # Ritorna None -> chiude comunque!',
+    right: 'def on_close(): mostra_popup_salva(); return False\nFNewWindowCloseEvent(win, on_close)',
+    why: 'Solo un ritorno esplicito `False` dalla callback di `FNewWindowCloseEvent` annulla `WM_CLOSE`; `True` o `None` lasciano chiudere la finestra normalmente.',
+  },
+  {
+    title: 'Creare un emettitore `PBE_PARTICLE` senza chiamare `Start` o `Burst`',
+    wrong: 'FParticleEmitterCreate(1, 640, 360, 512); FParticleEmitterConfig(1, rate=120.0)',
+    right: 'FParticleEmitterCreate(1, 640, 360, 512); FParticleEmitterConfig(1, rate=120.0); FParticleEmitterStart(1)',
+    why: 'Un emettitore appena creato nasce in pausa: devi chiamare `FParticleEmitterStart(id)` per avviare il flusso continuo oppure `FParticleEmitterBurst(id, count)` per emettere un’esplosione istantanea.',
   },
 ];

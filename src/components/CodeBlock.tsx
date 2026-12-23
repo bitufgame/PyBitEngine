@@ -13,12 +13,13 @@ interface CodeBlockProps {
   compact?: boolean;
   language?: 'python' | 'c';
   showLineNumbers?: boolean;
+  startLineNumber?: number;
   wrap?: boolean;
 }
 
 const TOKEN_CLASS: Record<PyTokenKind, string> = {
-  plain: 'text-slate-200',
-  comment: 'text-slate-400/90 italic',
+  plain: 'text-slate-100',
+  comment: 'text-slate-400/85 italic',
   string: 'text-emerald-300',
   keyword: 'text-sky-400 font-medium',
   number: 'text-amber-300',
@@ -33,6 +34,7 @@ export function CodeBlock({
   compact = false,
   language = 'python',
   showLineNumbers,
+  startLineNumber = 1,
   wrap = false,
 }: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
@@ -61,9 +63,9 @@ export function CodeBlock({
   const tokenizer = language === 'c' ? tokenizeCLine : tokenizePythonLine;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-300/90 bg-[#0b111d] shadow-sm dark:border-slate-800/90 dark:bg-[#080d17] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]">
+    <div className="overflow-hidden rounded-xl border border-slate-300/90 bg-[#090e1a] shadow-[0_8px_28px_-18px_rgba(15,23,42,0.45)] dark:border-slate-700/60 dark:bg-[#070c16] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_16px_38px_-24px_rgba(0,0,0,0.8)]">
       {(label || caption) && (
-        <div className="flex items-center justify-between gap-3 border-b border-slate-800/85 bg-[#101829] px-4 py-2.5 dark:bg-[#0d1423]">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-800/90 bg-gradient-to-b from-[#11192c] to-[#0d1424] px-4 py-2.5 dark:from-[#0e1628] dark:to-[#0a101e]">
           <div className="flex min-w-0 items-center gap-2 font-mono text-xs">
             <span
               className={`shrink-0 font-semibold ${
@@ -89,7 +91,7 @@ export function CodeBlock({
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-slate-700/80 bg-[#131d31] px-2.5 py-1 text-xs font-medium text-slate-200 transition-colors hover:border-sky-500/50 hover:bg-[#192640] hover:text-white cursor-pointer"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-slate-700/80 bg-[#141f35] px-2.5 py-1 text-xs font-medium text-slate-200 transition-colors hover:border-sky-400/55 hover:bg-[#1a2844] hover:text-white cursor-pointer"
             aria-label={copied ? 'Codice copiato' : 'Copia codice'}
           >
             {copied ? (
@@ -115,13 +117,16 @@ export function CodeBlock({
           {lines.map((line, lineIdx) => {
             const tokens = tokenizer(line);
             return (
-              <div key={lineIdx} className="flex min-h-[1.4em]">
+              <div
+                key={lineIdx}
+                className="-mx-2 flex min-h-[1.45em] rounded px-2 transition-colors hover:bg-white/[0.028]"
+              >
                 {displayNumbers && (
                   <span
-                    className="mr-4 inline-block w-6 shrink-0 select-none text-right text-[11px] text-slate-600 tabular-nums"
+                    className="mr-4 inline-block w-8 shrink-0 select-none text-right text-[11px] text-slate-500/80 tabular-nums"
                     aria-hidden="true"
                   >
-                    {lineIdx + 1}
+                    {startLineNumber + lineIdx}
                   </span>
                 )}
                 <span

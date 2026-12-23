@@ -1280,9 +1280,9 @@ FDx12Free(dx)
       {
         order: 3,
         phase: 'Ritaglia le zone trasparenti',
-        role: 'Passa le tuple `(x, y, w, h)` dei rettangoli trasparenti a `FWindowSetTransparentRects(win, rects)` (e rimuovili con `FWindowClearTransparentRects`).',
+        role: 'Passa le tuple Win32 RECT `(left, top, right, bottom)` dei rettangoli trasparenti a `FWindowSetTransparentRects(win, rects)` (e rimuovili con `FWindowClearTransparentRects`).',
         apis: ['FWindowSetTransparentRects', 'FWindowClearTransparentRects'],
-        why: 'Applica una regione Win32 reale: attraverso quei ritagli vedi e clicchi direttamente sul desktop sottostante.',
+        why: 'Applica una regione Win32 reale (`left < right` e `top < bottom`): attraverso quei ritagli vedi e clicchi direttamente sul desktop sottostante.',
       },
     ],
     troubleshooting: [
@@ -1307,8 +1307,8 @@ dx = FDx12Init(win, 0.08, 0.11, 0.18, 1.0)
 FRect(1, 0.0, 0.0, 640.0, 44.0, 0.12, 0.22, 0.36, 1.0); FRectZ(1, 10)
 FText(2, 16.0, 10.0, "Overlay PyBitEngine · Premi ESC per chiudere", "Segoe UI", 18.0, 0.95, 0.98, 1.0, 1.0); FTextZ(2, 20)
 
-# 2. Ritaglia un foro trasparente al centro verso il desktop
-FWindowSetTransparentRects(win, [(24, 60, 592, 296)])
+# 2. Ritaglia un foro trasparente al centro verso il desktop: tuple Win32 (left, top, right, bottom)
+FWindowSetTransparentRects(win, [(24, 60, 616, 356)])
 
 # 3. ESC chiude in modo pulito
 FNewKeyEvent(EVENT_PRESS, KEY_ESCAPE, win, lambda: FWindowClose(win))
@@ -1327,13 +1327,16 @@ FDx12Free(dx)
     studentGoal:
       'Voglio creare un menu o un pulsante cliccabile col mouse che cambia colore al passaggio e aggiorna subito un contatore di punteggio.',
     whyStepsMatter:
-      'Non devi calcolare a mano se `(mx, my)` è dentro un rettangolo! `PBE_EVENT` offre eventi nativi direttamente sui widget (`FNewWidgetMouseEvent`, `FNewWidgetMouseEnterEvent`, `FNewWidgetMouseLeaveEvent`), mentre `PBE_TEXT` offre `FTextCounter` per aggiornare numeri formattati (es. `"Punti: {}"`) in C senza concatenare stringhe a mano.',
+      'Non devi calcolare a mano se `(mx, my)` è dentro un rettangolo! `PBE_EVENT` offre sia gli eventi generici (`FNewWidgetMouseEvent`) sia le scorciatoie tipizzate per ogni entità (`FNewRectMouseEnterEvent`, `FNewRectMouseLeaveEvent`, `FNewRectMouseEvent`, e analoghe per Text/Sprite/MediaGif/Line) con hit-test esatto anche sotto camera/parallasse Z e ordine garantito `MouseLeave` prima di `MouseEnter`. Puoi abbinarci `FWindowSetCursor(win, PBE_CURSOR_HAND)` / `FWindowResetCursor(win)` e verificare lo stato live con `FEventWidgetIsHovered`, mentre `FTextCounter` aggiorna il punteggio in C.',
     keywords: [
       'pulsante',
       'bottone',
       'button',
       'menu',
       'hover',
+      'cursore',
+      'cursor',
+      'hand',
       'clic',
       'widget',
       'contatore',
@@ -1342,7 +1345,7 @@ FDx12Free(dx)
       'interfaccia',
       'ui',
     ],
-    modulesInvolved: ['PBE_RECT', 'PBE_TEXT', 'PBE_EVENT'],
+    modulesInvolved: ['PBE_WINDOW', 'PBE_RECT', 'PBE_TEXT', 'PBE_EVENT'],
     steps: [
       {
         order: 1,
@@ -1353,15 +1356,22 @@ FDx12Free(dx)
       },
       {
         order: 2,
-        phase: 'Collega Hover e Click direttamente al Widget',
-        role: 'Usa `FNewWidgetMouseEnterEvent`, `FNewWidgetMouseLeaveEvent` e `FNewWidgetMouseEvent` passando `PBE_WIDGET_RECT`, `MOUSE_PRESS` (o `MOUSE_CLICKED`) e callback `(x, y)` per Enter/Click.',
-        apis: ['FNewWidgetMouseEnterEvent', 'FNewWidgetMouseLeaveEvent', 'FNewWidgetMouseEvent'],
-        why: 'Il motore C esegue automaticamente l’hit-test esatto (anche con zoom o rotazione) e chiama le tue funzioni Python.',
+        phase: 'Collega Hover, Cursore Manina e Click direttamente al Widget',
+        role: 'Usa le scorciatoie tipizzate `FNewRectMouseEnterEvent`, `FNewRectMouseLeaveEvent` e `FNewRectMouseEvent` (oppure `FNewWidgetMouse*Event`), cambiando il cursore con `FWindowSetCursor(win, PBE_CURSOR_HAND)` e `FWindowResetCursor(win)`.',
+        apis: [
+          'FNewRectMouseEnterEvent',
+          'FNewRectMouseLeaveEvent',
+          'FNewRectMouseEvent',
+          'FWindowSetCursor',
+          'FWindowResetCursor',
+          'FEventWidgetIsHovered',
+        ],
+        why: 'Il motore C esegue automaticamente l’hit-test esatto (anche con camera, zoom, rotazione o parallasse Z) e invoca sempre `MouseLeave` prima di `MouseEnter` così il cursore resta sempre coerente.',
       },
       {
         order: 3,
         phase: 'Aggiorna il contatore al clic',
-        role: 'Incrementa il punteggio richiamando `FTextCounter(score_id, "Clic: {}", value=count)` (ricorda: `format` usa `{}` come segnaposto!).',
+        role: 'Incrementa il punteggio richiamando `FTextCounter(score_id, "Punti: {}", value=score)` (ricorda: `format` usa `{}` come segnaposto!).',
         apis: ['FTextCounter'],
         why: 'Riformatta istantaneamente il testo SDF sulla GPU.',
       },
@@ -1369,16 +1379,21 @@ FDx12Free(dx)
     troubleshooting: [
       {
         symptom: 'Il testo del contatore mostra solo "Punti:" senza numero.',
-        fix: 'Devi includere `{}` dentro la stringa `format`, ad esempio `FTextCounter(2, "Punti: {}", value=score)`.',
+        fix: 'Devi includere `{}` dentro la stringa `format`, ad esempio `FTextCounter(3, "Punti: {}", value=score)`.',
+      },
+      {
+        symptom: 'Passando da un pulsante adiacente a un altro il cursore torna freccia invece di restare manina.',
+        fix: 'Con `FNewRectMouseLeaveEvent` (che scatta sempre PRIMA di `FNewRectMouseEnterEvent` sul nuovo pulsante) chiamare `FWindowResetCursor(win)` su Leave e `FWindowSetCursor(win, PBE_CURSOR_HAND)` su Enter mantiene sempre la manina attiva!',
       },
     ],
-    codeTitle: 'Python · Pulsante con effetto hover + Contatore interattivo in HUD',
+    codeTitle: 'Python · Pulsante con hover, cursore manina e contatore interattivo in HUD',
     code: `from PyBitEngine import (
-    FWindow, FDx12Init, FDx12Loop, FDx12Free,
+    FWindow, FWindowSetCursor, FWindowResetCursor,
+    FDx12Init, FDx12Loop, FDx12Free,
     FRect, FRectColor, FRectSpace, FRectZ,
     FText, FTextSpace, FTextZ, FTextCounter,
-    FNewWidgetMouseEvent, FNewWidgetMouseEnterEvent, FNewWidgetMouseLeaveEvent,
-    PBE_WINDOWED, PBE_WIDGET_RECT, PBE_SPACE_HUD, MOUSE_PRESS, MOUSE_LEFT,
+    FNewRectMouseEvent, FNewRectMouseEnterEvent, FNewRectMouseLeaveEvent,
+    PBE_WINDOWED, PBE_CURSOR_HAND, PBE_SPACE_HUD, MOUSE_PRESS, MOUSE_LEFT,
 )
 
 win = FWindow(None, "Pulsante + Contatore HUD", 80, 60, 960, 560, PBE_WINDOWED)
@@ -1400,15 +1415,23 @@ FTextCounter(3, "Punti: {}", value=0)
 
 score = 0
 
+def on_enter(x, y):
+    FRectColor(1, 0.22, 0.62, 1.0, 1.0)
+    FWindowSetCursor(win, PBE_CURSOR_HAND)
+
+def on_leave():
+    FRectColor(1, 0.14, 0.48, 0.85, 1.0)
+    FWindowResetCursor(win)
+
 def on_click(x, y):
     global score
     score += 1
     FTextCounter(3, "Punti: {}", value=score)
 
-# 2. Eventi nativi sul widget pulsante (ID 1): Enter e Click ricevono (x, y), Leave riceve 0 argomenti
-FNewWidgetMouseEnterEvent(PBE_WIDGET_RECT, 1, lambda x, y: FRectColor(1, 0.22, 0.62, 1.0, 1.0))
-FNewWidgetMouseLeaveEvent(PBE_WIDGET_RECT, 1, lambda: FRectColor(1, 0.14, 0.48, 0.85, 1.0))
-FNewWidgetMouseEvent(PBE_WIDGET_RECT, 1, MOUSE_PRESS, MOUSE_LEFT, on_click)
+# 2. Scorciatoie tipizzate sul pulsante Rect (ID 1): MouseLeave scatta sempre prima di MouseEnter
+FNewRectMouseEnterEvent(1, on_enter)
+FNewRectMouseLeaveEvent(1, on_leave)
+FNewRectMouseEvent(1, MOUSE_PRESS, MOUSE_LEFT, on_click)
 
 FDx12Loop(dx)
 FDx12Free(dx)
@@ -1588,6 +1611,541 @@ FDx12Loop(dx)
 FDx12Free(dx)
 `,
   },
+
+  // =========================================================================
+  // 16) PARTICELLE NATIVE (PBE_PARTICLE) + BLEND ADDITIVE + TIME SCALE
+  // =========================================================================
+  {
+    id: 'native-particles-blend',
+    title: 'Particelle Native GPU (PBE_PARTICLE), Blend Additivo & Slow-Motion',
+    shortTitle: 'Particelle & TimeScale',
+    category: 'lighting-fx',
+    dimension: '2D',
+    difficulty: 'Avanzato',
+    studentGoal: 'Creare fuoco, scintille ed esplosioni fluide in C con emettitori nativi, Blend Additivo, Bloom e Slow-Motion.',
+    whyStepsMatter:
+      'In `PBE_PARTICLE` un emettitore nasce fermo finché non chiami `FParticleEmitterStart(id)` (flusso continuo) oppure `FParticleEmitterBurst(id, count)` (esplosione singola). Abbinare `PBE_BLEND_ADDITIVE` + `PBE_MATERIAL_UNLIT` + `FDx12SetBloom` fa brillare il fuoco, mentre `FDx12SetTimeScale` rallenta l’intera simulazione C in un colpo solo.',
+    keywords: [
+      'particelle', 'particle', 'PBE_PARTICLE', 'fuoco', 'scintille', 'esplosione', 'burst',
+      'emitter', 'blend', 'additivo', 'PBE_BLEND_ADDITIVE', 'slow motion', 'timescale', 'FDx12SetTimeScale',
+    ],
+    modulesInvolved: ['PBE_WINDOW', 'PBE_DX12', 'PBE_PARTICLE', 'PBE_EVENT'],
+    steps: [
+      {
+        order: 1,
+        phase: 'Prepara finestra, DX12 e Bloom',
+        role: 'Apri la finestra con `FWindow`, inizializza `FDx12Init` e attiva `FDx12SetBloom` + `FDx12SetToneMapping`.',
+        apis: ['FWindow', 'FDx12Init', 'FDx12SetBloom', 'FDx12SetToneMapping'],
+        why: 'Il Bloom HDR amplifica automaticamente i colori sommati dal blend additivo.',
+      },
+      {
+        order: 2,
+        phase: 'Crea e configura l’emettitore nativo',
+        role: 'Crea l’emettitore con `FParticleEmitterCreate`, imposta cono/velocità/vita/rate con `FParticleEmitterConfig`, colori con `FParticleEmitterColor`, dimensione con `FParticleEmitterSize` e gravità con `FParticleEmitterGravity`.',
+        apis: ['FParticleEmitterCreate', 'FParticleEmitterConfig', 'FParticleEmitterColor', 'FParticleEmitterSize', 'FParticleEmitterGravity'],
+        why: 'Tutti i parametri di fisica e sfumatura girano nativamente in C in layout SoA senza cicli Python.',
+      },
+      {
+        order: 3,
+        phase: 'Imposta Blend Additivo e avvia o spara Burst',
+        role: 'Applica `FParticleEmitterBlend(id, PBE_BLEND_ADDITIVE)` e `FParticleEmitterMaterial(id, PBE_MATERIAL_UNLIT)`, poi avvia con `FParticleEmitterStart(id)` o spara esplosioni con `FParticleEmitterBurst(id, 120)`.',
+        apis: ['FParticleEmitterBlend', 'FParticleEmitterMaterial', 'FParticleEmitterStart', 'FParticleEmitterBurst'],
+        why: 'Senza `Start` o `Burst` l’emettitore non genera nessuna particella.',
+      },
+      {
+        order: 4,
+        phase: 'Controlla il tempo globale con TimeScale',
+        role: 'Usa `FDx12SetTimeScale(dx, 0.25)` su un tasto per attivare lo slow-motion su tutte le particelle e animazioni.',
+        apis: ['FDx12SetTimeScale', 'FParticleCount', 'FDx12Loop'],
+        why: 'Lo slow-motion nativo scala il delta time in C senza modificare il codice di gioco.',
+      },
+    ],
+    troubleshooting: [
+      {
+        symptom: 'Non vedo nessuna particella sullo schermo dopo FParticleEmitterCreate.',
+        fix: 'Hai chiamato `FParticleEmitterStart(id)` (per flusso continuo con `rate > 0`) oppure `FParticleEmitterBurst(id, count)`? Controlla anche che `size0 > 0` e che l’emettitore sia dentro le coordinate della finestra.',
+      },
+      {
+        symptom: 'Le particelle appaiono scure con le luci accese.',
+        fix: 'Imposta `FParticleEmitterMaterial(id, PBE_MATERIAL_UNLIT)` e `FParticleEmitterBlend(id, PBE_BLEND_ADDITIVE)` per renderle auto-luminose.',
+      },
+    ],
+    codeTitle: 'Python · Falò particellare continuo + Burst su clic + Slow-Motion (Spazio)',
+    code: `from PyBitEngine import (
+    FWindow, FWindowClose, FDx12Init, FDx12Loop, FDx12Free,
+    FDx12SetBloom, FDx12SetToneMapping, FDx12SetTimeScale,
+    FParticleEmitterCreate, FParticleEmitterConfig, FParticleEmitterColor,
+    FParticleEmitterSize, FParticleEmitterGravity, FParticleEmitterBlend,
+    FParticleEmitterMaterial, FParticleEmitterStart, FParticleEmitterBurst,
+    FParticleEmitterMove,
+    FNewKeyEvent, FNewMouseEvent,
+    PBE_WINDOWED, PBE_TONEMAP_ACES, PBE_BLEND_ADDITIVE, PBE_MATERIAL_UNLIT,
+    EVENT_PRESS, KEY_SPACE, KEY_ESCAPE, MOUSE_PRESS, MOUSE_LEFT,
+)
+
+win = FWindow(None, "Particelle Native & Slow-Mo", 80, 60, 1280, 720, PBE_WINDOWED)
+dx = FDx12Init(win, 0.03, 0.04, 0.08, 1.0)
+FDx12SetToneMapping(dx, PBE_TONEMAP_ACES, 1.05)
+FDx12SetBloom(dx, 1, threshold=0.72, intensity=1.15, radius=1.5, soft_knee=0.45)
+
+# 1. Emettitore continuo (fiamma centrale)
+FParticleEmitterCreate(1, 640.0, 540.0, max_particles=1200)
+FParticleEmitterConfig(1, cone_angle_deg=-90.0, cone_spread_deg=36.0, speed_min=110.0, speed_max=250.0, life_min=0.45, life_max=1.15, rate=220.0)
+FParticleEmitterColor(1, (1.0, 0.78, 0.25, 1.0), (0.95, 0.14, 0.04, 0.0))
+FParticleEmitterSize(1, 16.0, 2.0)
+FParticleEmitterGravity(1, 0.0, -40.0)
+FParticleEmitterBlend(1, PBE_BLEND_ADDITIVE)
+FParticleEmitterMaterial(1, PBE_MATERIAL_UNLIT)
+FParticleEmitterStart(1)
+
+# 2. Emettitore Burst (esplosione scintille al clic del mouse)
+FParticleEmitterCreate(2, 640.0, 360.0, max_particles=1024)
+FParticleEmitterConfig(2, cone_angle_deg=0.0, cone_spread_deg=360.0, speed_min=120.0, speed_max=420.0, life_min=0.35, life_max=0.95, rate=0.0)
+FParticleEmitterColor(2, (0.35, 0.92, 1.0, 1.0), (0.20, 0.35, 1.0, 0.0))
+FParticleEmitterSize(2, 10.0, 1.5)
+FParticleEmitterGravity(2, 0.0, 320.0)
+FParticleEmitterBlend(2, PBE_BLEND_ADDITIVE)
+FParticleEmitterMaterial(2, PBE_MATERIAL_UNLIT)
+
+def on_click(mx, my):
+    FParticleEmitterMove(2, float(mx), float(my))
+    FParticleEmitterBurst(2, 140)
+
+slow_mo = [False]
+def toggle_slow():
+    slow_mo[0] = not slow_mo[0]
+    FDx12SetTimeScale(dx, 0.25 if slow_mo[0] else 1.0)
+
+FNewMouseEvent(MOUSE_PRESS, win, MOUSE_LEFT, on_click)
+FNewKeyEvent(EVENT_PRESS, KEY_SPACE, win, toggle_slow)
+FNewKeyEvent(EVENT_PRESS, KEY_ESCAPE, win, lambda: FWindowClose(win))
+
+FDx12Loop(dx)
+FDx12Free(dx)
+`,
+  },
+
+  // =========================================================================
+  // 17) TILEMAP NATIVA, PRELOAD ASINCRONO, HOT-RELOAD & WRAP PARALLASSE
+  // =========================================================================
+  {
+    id: 'tilemap-async-reload',
+    title: 'Tilemap Nativa con Frustum Culling, Preload Asincrono & Wrap Infinito',
+    shortTitle: 'Tilemap & Wrap',
+    category: 'world-25d',
+    dimension: '2D',
+    difficulty: 'Base',
+    studentGoal: 'Costruire livelli a griglia veloci da un singolo atlas, precaricare texture senza blocchi e scorrere sfondi ripetuti.',
+    whyStepsMatter:
+      '`FTilemapCreate` disegna in un solo passaggio GPU solo le celle visibili nella camera (`-1` = cella vuota) e permette collisioni O(1) con `FTilemapGetTile`. `FSpritePreloadAsync` decodifica gli asset in background, `FSpriteReload` li aggiorna a caldo durante lo sviluppo e `PBE_SPRITE_WRAP` abilita texture ripetute senza cuciture.',
+    keywords: [
+      'tilemap', 'tileset', 'mappa', 'atlas', 'griglia', 'FTilemapCreate', 'FTilemapSetRegion',
+      'FTilemapGetTile', 'preload', 'async', 'hot reload', 'FSpriteReload', 'wrap', 'PBE_SPRITE_WRAP',
+    ],
+    modulesInvolved: ['PBE_WINDOW', 'PBE_DX12', 'PBE_SPRITE', 'PBE_EVENT'],
+    steps: [
+      {
+        order: 1,
+        phase: 'Precarica le texture e carica l’atlas',
+        role: 'Avvia `FSpritePreloadAsync([...])` se hai molti asset, poi carica il tileset con `FSpriteLoad("tileset.png")`.',
+        apis: ['FSpritePreloadAsync', 'FSpritePreloadPending', 'FSpriteLoad'],
+        why: 'Condividere un unico `tex_id` per l’intera tilemap riduce i draw call al minimo.',
+      },
+      {
+        order: 2,
+        phase: 'Crea la Tilemap e popola le regioni',
+        role: 'Chiama `FTilemapCreate(1, tex, ox, oy, tw, th, cols, rows, atlas_cols, atlas_rows)` e riempi aree con `FTilemapSetRegion` / `FTilemapSetTile`.',
+        apis: ['FTilemapCreate', 'FTilemapSetRegion', 'FTilemapSetTile', 'FTilemapZ'],
+        why: 'Le celle con indice `-1` restano trasparenti e non vengono neppure sottomesse alla GPU.',
+      },
+      {
+        order: 3,
+        phase: 'Sfondo infinito con PBE_SPRITE_WRAP + Hot-Reload',
+        role: 'Imposta `FSpriteFlags(bg_id, PBE_SPRITE_WRAP, PBE_SPRITE_WRAP)` + `FSpriteUv(bg_id, 0, 0, 4, 2)` e usa `FSpriteReloadId(tex)` su un tasto F5.',
+        apis: ['FSpriteFlags', 'FSpriteUv', 'FSpriteReloadId', 'FTilemapGetTile'],
+        why: 'Ripeti pattern e nuvole senza duplicare sprite e aggiorna la grafica modificata su disco senza chiudere il gioco.',
+      },
+    ],
+    troubleshooting: [
+      {
+        symptom: 'Le celle della tilemap mostrano metà di due tasselli diversi.',
+        fix: 'Controlla che `atlas_cols` e `atlas_rows` in `FTilemapCreate` corrispondano esattamente al numero di colonne e righe del tuo PNG tileset.',
+      },
+      {
+        symptom: 'FSpriteUv con valori > 1.0 stira l’ultimo pixel invece di ripetere l’immagine.',
+        fix: 'Abilita il flag di ripetizione con `FSpriteFlags(sprite_id, PBE_SPRITE_WRAP, PBE_SPRITE_WRAP)` prima di usare UV fuori da `[0, 1]`.',
+      },
+    ],
+    codeTitle: 'Python · Livello Tilemap 20x12 + Sfondo Wrap + Hot-Reload F5',
+    code: `from PyBitEngine import (
+    FWindow, FWindowClose, FDx12Init, FDx12Loop, FDx12Free,
+    FSpriteLoad, FSpriteTex, FSpriteFlags, FSpriteUv, FSpriteZ,
+    FSpritePreloadAsync, FSpritePreloadPending, FSpriteReloadId,
+    FTilemapCreate, FTilemapSetRegion, FTilemapSetTile, FTilemapGetTile, FTilemapZ,
+    FNewKeyEvent,
+    PBE_WINDOWED, PBE_SPRITE_WRAP, EVENT_PRESS, KEY_F5, KEY_ESCAPE,
+)
+
+win = FWindow(None, "Tilemap + Wrap + Hot-Reload", 80, 60, 1280, 720, PBE_WINDOWED)
+dx = FDx12Init(win, 0.06, 0.09, 0.16, 1.0)
+
+# 1. Preload asincrono (opzionale per caricare tanti PNG in background)
+FSpritePreloadAsync(["assets/tileset.png", "assets/sky_tile.png"])
+
+# 2. Sfondo cielo ripetuto 4x2 con PBE_SPRITE_WRAP
+sky_tex = FSpriteLoad("assets/sky_tile.png")
+FSpriteTex(1, 0.0, 0.0, sky_tex, 1280.0, 720.0)
+FSpriteFlags(1, PBE_SPRITE_WRAP, PBE_SPRITE_WRAP)
+FSpriteUv(1, 0.0, 0.0, 4.0, 2.0)
+FSpriteZ(1, -100)
+
+# 3. Tilemap 20x12 celle da 64x64 px (atlas 4x4 tasselli; -1 = vuoto)
+atlas_tex = FSpriteLoad("assets/tileset.png")
+FTilemapCreate(10, atlas_tex, 0.0, 0.0, 64.0, 64.0, 20, 12, atlas_cols=4, atlas_rows=4)
+FTilemapSetRegion(10, 0, 10, 20, 2, [0] * 40)  # Pavimento su 2 righe
+FTilemapSetTile(10, 6, 9, 2)                   # Cassa solida
+FTilemapZ(10, 0)
+
+# Verifica O(1) per collisioni griglia
+tile_at_crate = FTilemapGetTile(10, 6, 9)
+print("Pending async:", FSpritePreloadPending(), "Tile (6,9):", tile_at_crate)
+
+# F5 ricarica l'atlas dal disco a caldo mentre il gioco gira!
+FNewKeyEvent(EVENT_PRESS, KEY_F5, win, lambda: FSpriteReloadId(atlas_tex))
+FNewKeyEvent(EVENT_PRESS, KEY_ESCAPE, win, lambda: FWindowClose(win))
+
+FDx12Loop(dx)
+FDx12Free(dx)
+`,
+  },
+
+  // =========================================================================
+  // 18) AUDIO PRO: MIXER 4 BUS, STREAMING MUSICA, SPAZIALE 2D & RECOVERY
+  // =========================================================================
+  {
+    id: 'audio-pro-mixer-spatial',
+    title: 'Audio Pro: Mixer a 4 Bus, Streaming MP3, Audio Spaziale 2D & Recovery',
+    shortTitle: 'Audio Pro & Mixer',
+    category: 'ui-media',
+    dimension: 'Core',
+    difficulty: 'Intermedio',
+    studentGoal: 'Separare volumi Musica/SFX/UI su bus dedicati, fare streaming dal disco con fade morbido e posizionare suoni nello spazio 2D.',
+    whyStepsMatter:
+      'Con i 4 bus (`MASTER`, `MUSIC`, `SFX`, `UI`) cambi il volume della musica dalle impostazioni senza toccare gli effetti. `FAudioStreamOpen` legge la colonna sonora dal disco senza consumare centinaia di MB di RAM, `FAudioSetSpatial` attenua e sposta il pan in base alla distanza dal giocatore e `FAudioIsLost`/`FAudioRecover` ripristina l’audio se scolleghi le cuffie.',
+    keywords: [
+      'audio', 'mixer', 'bus', 'PBE_AUDIO_BUS_MUSIC', 'PBE_AUDIO_BUS_SFX', 'streaming',
+      'FAudioStreamOpen', 'fade', 'FAudioStreamFadeTo', 'spaziale', 'FAudioSetSpatial',
+      'pitch', 'FAudioPlayOneShotEx', 'recovery', 'FAudioRecover',
+    ],
+    modulesInvolved: ['PBE_AUDIO', 'PBE_WINDOW', 'PBE_DX12', 'PBE_EVENT'],
+    steps: [
+      {
+        order: 1,
+        phase: 'Inizializza XAudio2 e imposta il mixer dei Bus',
+        role: 'Chiama `FAudioInit()` e regola i volumi iniziali con `FAudioBusVolume(PBE_AUDIO_BUS_MUSIC / SFX / UI, vol)`.',
+        apis: ['FAudioInit', 'FAudioBusVolume'],
+        why: 'Tutti gli stream e one-shot instradati su un bus ereditano automaticamente il suo volume moltiplicato per `MASTER`.',
+      },
+      {
+        order: 2,
+        phase: 'Apri la colonna sonora in streaming con fade-in',
+        role: 'Usa `FAudioStreamOpen(1, "music.mp3", loop=True, bus=PBE_AUDIO_BUS_MUSIC)` e sfuma il volume con `FAudioStreamFadeTo(1, 0.8, 1.5)`.',
+        apis: ['FAudioStreamOpen', 'FAudioStreamSetVolume', 'FAudioStreamFadeTo'],
+        why: 'Lo streaming decodifica a piccoli blocchi dal disco evitando picchi di RAM.',
+      },
+      {
+        order: 3,
+        phase: 'Effetti con Pitch random e Audio Spaziale 2D',
+        role: 'Carica un effetto breve con `FAudioLoadWav`, posizionalo nel mondo con `FAudioSetSpatial` e riproducilo con `FAudioPlayOneShotEx(..., pitch=..., bus=PBE_AUDIO_BUS_SFX)`.',
+        apis: ['FAudioLoadWav', 'FAudioSetSpatial', 'FAudioPlayOneShotEx'],
+        why: 'Variare leggermente il pitch (es. `0.9..1.12`) elimina la ripetitività sugli spari e passi.',
+      },
+      {
+        order: 4,
+        phase: 'Gestisci la disconnessione delle cuffie e la chiusura',
+        role: 'Controlla `FAudioIsLost()` → `FAudioRecover()` in caso di cambio periferica e chiudi stream + motore con `FAudioStreamClose` e `FAudioShutdown`.',
+        apis: ['FAudioIsLost', 'FAudioRecover', 'FAudioStreamClose', 'FAudioShutdown'],
+        why: 'Mantiene il gioco sempre sonoro anche se l’utente collega cuffie Bluetooth a partita iniziata.',
+      },
+    ],
+    troubleshooting: [
+      {
+        symptom: 'Alzo FAudioStreamSetVolume(1, 1.0) ma la musica resta bassissima.',
+        fix: 'Controlla sia `FAudioBusVolume(PBE_AUDIO_BUS_MUSIC, ...)` sia `FAudioBusVolume(PBE_AUDIO_BUS_MASTER, ...)`: il volume effettivo è il prodotto di traccia × bus × master.',
+      },
+    ],
+    codeTitle: 'Python · Mixer 4 Bus + Streaming con Fade + OneShot Pitch + Spaziale 2D',
+    code: `import random
+from PyBitEngine import (
+    FWindow, FWindowClose, FDx12Init, FDx12Loop, FDx12Free,
+    FAudioInit, FAudioShutdown, FAudioBusVolume, FAudioLoadWav,
+    FAudioStreamOpen, FAudioStreamSetVolume, FAudioStreamFadeTo, FAudioStreamClose,
+    FAudioPlayOneShotEx, FAudioSetSpatial, FAudioIsLost, FAudioRecover,
+    FNewKeyEvent,
+    PBE_WINDOWED, PBE_AUDIO_BUS_MASTER, PBE_AUDIO_BUS_MUSIC, PBE_AUDIO_BUS_SFX,
+    EVENT_PRESS, KEY_SPACE, KEY_M, KEY_R, KEY_ESCAPE,
+)
+
+win = FWindow(None, "Audio Pro Mixer & Spaziale", 80, 60, 960, 540, PBE_WINDOWED)
+dx = FDx12Init(win, 0.04, 0.06, 0.11, 1.0)
+
+FAudioInit()
+FAudioBusVolume(PBE_AUDIO_BUS_MASTER, 1.0)
+FAudioBusVolume(PBE_AUDIO_BUS_MUSIC, 0.65)
+FAudioBusVolume(PBE_AUDIO_BUS_SFX, 0.90)
+
+# Musica lunga in streaming con fade-in morbido da 0.0 a 0.85 in 1.5s
+FAudioStreamOpen(1, "assets/theme.mp3", loop=True, bus=PBE_AUDIO_BUS_MUSIC)
+FAudioStreamSetVolume(1, 0.0)
+FAudioStreamFadeTo(1, 0.85, 1.5)
+
+# Effetto breve caricato in RAM
+sfx_hit = FAudioLoadWav("assets/laser.wav")
+
+def fire_spatial_sfx():
+    if FAudioIsLost():
+        FAudioRecover()
+    # Sorgente a destra del giocatore (x=820 vs listener x=480, max_dist=600)
+    FAudioSetSpatial(sfx_hit, 820.0, 270.0, 480.0, 270.0, 600.0)
+    FAudioPlayOneShotEx(sfx_hit, volume=0.9, pan=0.25, pitch=random.uniform(0.92, 1.12), bus=PBE_AUDIO_BUS_SFX)
+
+muted = [False]
+def toggle_music_fade():
+    muted[0] = not muted[0]
+    FAudioStreamFadeTo(1, 0.0 if muted[0] else 0.85, 0.6)
+
+FNewKeyEvent(EVENT_PRESS, KEY_SPACE, win, fire_spatial_sfx)
+FNewKeyEvent(EVENT_PRESS, KEY_M, win, toggle_music_fade)
+FNewKeyEvent(EVENT_PRESS, KEY_R, win, lambda: FAudioRecover())
+FNewKeyEvent(EVENT_PRESS, KEY_ESCAPE, win, lambda: FWindowClose(win))
+
+try:
+    FDx12Loop(dx)
+finally:
+    FAudioStreamClose(1)
+    FAudioShutdown()
+    FDx12Free(dx)
+`,
+  },
+
+  // =========================================================================
+  // 19) SPATIAL QUERIES, RAYCAST, GERARCHIA PARENT-CHILD & COLLISION MASK
+  // =========================================================================
+  {
+    id: 'spatial-raycast-hierarchy',
+    title: 'Raycast, Spatial Query (Cerchio/Rettangolo), Gerarchia Parent-Child & CollisionMask',
+    shortTitle: 'Raycast & Gerarchia',
+    category: 'movement-physics',
+    dimension: '2D',
+    difficulty: 'Avanzato',
+    studentGoal: 'Agganciare torrette o scudi a un genitore, lanciare raggi di linea di vista, interrogare aree e filtrare le collisioni per layer.',
+    whyStepsMatter:
+      '`FWorldAttach` propaga posizione e rotazione dal genitore ai figli nativamente in C. `FWorldRaycast` e `FWorldQueryCircle` / `FWorldQueryRect` interrogano istantaneamente la scena filtrata da `PBE_QUERY_*`, mentre `FRectCollisionMask(id, layer, mask)` separa giocatori, nemici e proiettili con un controllo bitwise.',
+    keywords: [
+      'raycast', 'FWorldRaycast', 'FWorldRaycastAll', 'query', 'FWorldQueryCircle', 'FWorldQueryRect',
+      'attach', 'parent', 'child', 'gerarchia', 'FWorldAttach', 'FWorldDetach', 'FWorldOrbitDeg',
+      'collision mask', 'layer', 'FRectCollisionMask', 'linea di vista', 'radar',
+    ],
+    modulesInvolved: ['PBE_WINDOW', 'PBE_DX12', 'PBE_RECT', 'PBE_LINE', 'PBE_WORLD', 'PBE_EVENT'],
+    steps: [
+      {
+        order: 1,
+        phase: 'Crea genitore, figli e bersagli con CollisionMask',
+        role: 'Crea la nave/eroe, la torretta figlia e gli ostacoli; assegna i layer di collisione con `FRectCollisionMask(id, layer, mask)`.',
+        apis: ['FRect', 'FRectCollisionMask'],
+        why: 'I bitmask layer/mask impediscono ai proiettili del giocatore di collidere con il giocatore stesso.',
+      },
+      {
+        order: 2,
+        phase: 'Costruisci la gerarchia e le orbite in gradi',
+        role: 'Aggancia la torretta al corpo con `FWorldAttach(..., flags=PBE_ATTACH_ALL)` e fai orbitare uno scudo con `FWorldOrbitDeg`.',
+        apis: ['FWorldAttach', 'FWorldDetach', 'FWorldOrbitDeg'],
+        why: 'Muovendo o ruotando il genitore, tutti i figli agganciati lo seguono con zero lavoro in Python.',
+      },
+      {
+        order: 3,
+        phase: 'Esegui Raycast e Spatial Query ad area',
+        role: 'Lancia un raggio con `FWorldRaycast(ox, oy, dx, dy, 650.0, PBE_QUERY_RECT)` o cerca nemici vicini con `FWorldQueryCircle` / `FWorldQueryRect`.',
+        apis: ['FWorldRaycast', 'FWorldRaycastAll', 'FWorldQueryCircle', 'FWorldQueryRect'],
+        why: 'Ottieni ID, tipo, distanza e punto di impatto esatti in una sola chiamata C.',
+      },
+    ],
+    troubleshooting: [
+      {
+        symptom: 'FWorldRaycast restituisce None anche se un muro è davanti al raggio.',
+        fix: 'Verifica che la direzione `(dx, dy)` non sia `(0, 0)`, che `max_dist` raggiunga il bersaglio e che `type_mask` includa il tipo reale dell’ostacolo (es. `PBE_QUERY_RECT` o `PBE_QUERY_ALL`).',
+      },
+      {
+        symptom: 'Due rettangoli con CollisionMask non collidono più.',
+        fix: 'Il test C richiede simmetria: `(layerA & maskB) != 0` E `(layerB & maskA) != 0`. Controlla entrambi gli oggetti!',
+      },
+    ],
+    codeTitle: 'Python · Torretta Parent-Child + Scudo OrbitDeg + Raycast & QueryCircle',
+    code: `from PyBitEngine import (
+    FWindow, FWindowClose, FDx12Init, FDx12Loop, FDx12Free,
+    FRect, FRectCollisionMask, FRectMove, FLine,
+    FWorldAttach, FWorldOrbitDeg, FWorldRaycast, FWorldQueryCircle,
+    FNewKeyEvent,
+    PBE_WINDOWED, PBE_WORLD_RECT, PBE_ATTACH_ALL, PBE_QUERY_RECT,
+    EVENT_PRESS, KEY_SPACE, KEY_Q, KEY_ESCAPE,
+)
+
+win = FWindow(None, "Raycast, Gerarchia & Query", 80, 60, 1280, 720, PBE_WINDOWED)
+dx = FDx12Init(win, 0.05, 0.07, 0.12, 1.0)
+
+LAYER_PLAYER = 1 << 0
+LAYER_WALL   = 1 << 1
+
+# 1. Corpo nave (10), torretta figlia (11), scudo orbitante (12) e muri bersaglio (100, 101)
+FRect(10, 200.0, 320.0, 64.0, 64.0, 0.20, 0.78, 1.0, 1.0)
+FRectCollisionMask(10, LAYER_PLAYER, LAYER_WALL)
+
+FRect(11, 200.0, 320.0, 28.0, 16.0, 1.0, 0.82, 0.25, 1.0)
+FWorldAttach(PBE_WORLD_RECT, 11, PBE_WORLD_RECT, 10, off_x=44.0, off_y=24.0, off_rot=0.0, flags=PBE_ATTACH_ALL)
+
+FRect(12, 200.0, 320.0, 16.0, 16.0, 0.35, 1.0, 0.65, 1.0)
+FWorldOrbitDeg(PBE_WORLD_RECT, 12, PBE_WORLD_RECT, 10, radius=68.0, speed_deg=120.0)
+
+FRect(100, 620.0, 260.0, 48.0, 180.0, 0.88, 0.34, 0.42, 1.0)
+FRectCollisionMask(100, LAYER_WALL, LAYER_PLAYER)
+FRect(101, 420.0, 410.0, 44.0, 44.0, 0.95, 0.65, 0.22, 1.0)
+
+# Raggio laser visivo
+FLine(50, [(264.0, 352.0), (880.0, 352.0)], 3.0, (0.3, 1.0, 0.85, 0.9))
+
+def run_raycast():
+    hit = FWorldRaycast(264.0, 352.0, 1.0, 0.0, 700.0, PBE_QUERY_RECT)
+    print("Raycast hit:", hit)
+
+def run_radar():
+    near = FWorldQueryCircle(232.0, 352.0, 260.0, PBE_QUERY_RECT, 32)
+    print("Radar circle hits:", near)
+
+FNewKeyEvent(EVENT_PRESS, KEY_SPACE, win, run_raycast)
+FNewKeyEvent(EVENT_PRESS, KEY_Q, win, run_radar)
+FNewKeyEvent(EVENT_PRESS, KEY_ESCAPE, win, lambda: FWindowClose(win))
+
+FDx12Loop(dx)
+FDx12Free(dx)
+`,
+  },
+
+  // =========================================================================
+  // 20) UI PRO (TIPOGRAFIA, CLIP, EASING), VIDEO, GAMEPAD & SCENE TAGS
+  // =========================================================================
+  {
+    id: 'ui-pro-video-gamepad-tags',
+    title: 'UI Pro (Font, Outline, Clip, Easing), Video MP4, Gamepad & Scene Tags',
+    shortTitle: 'UI Pro, Video & Tags',
+    category: 'ui-media',
+    dimension: '2D',
+    difficulty: 'Esperto',
+    studentGoal: 'Costruire interfacce moderne con testi multilinea ritagliati, easing con callback, video MP4, Gamepad XInput e cambio livello istantaneo tramite Scene Tags.',
+    whyStepsMatter:
+      'Tutte le API di produzione si incastrano insieme: `FTextLoadFont` + `FTextMeasure` + `FTextOutline`/`Shadow` + `FTextSetMaxWidth`/`Align` per testi perfetti; `FDx12ClipRect` + `*Clip` per aree scrollabili; `*SetEase` + `*OnAnimDone` per transizioni elastiche; `FMediaVideoLoad` per cutscene; `FNewGamepad*` / `FNewCharEvent` / `FNewWindowCloseEvent` per input completo; `FSceneBeginTag`/`FSceneFreeTag` per pulire un intero livello in 1 riga.',
+    keywords: [
+      'tipografia', 'outline', 'shadow', 'FTextLoadFont', 'FTextMeasure', 'FTextOutline', 'FTextShadow',
+      'multiline', 'FTextSetMaxWidth', 'FTextSetAlign', 'clip', 'scissor', 'FDx12ClipRect',
+      'easing', 'FRectSetEase', 'FRectOnAnimDone', 'video', 'mp4', 'FMediaVideoLoad',
+      'gamepad', 'XInput', 'FNewGamepadButtonEvent', 'FNewCharEvent', 'FNewWindowCloseEvent',
+      'scene tag', 'FSceneBeginTag', 'FSceneFreeTag', 'FEngineMemoryReport',
+    ],
+    modulesInvolved: ['PBE_WINDOW', 'PBE_DX12', 'PBE_RECT', 'PBE_TEXT', 'PBE_MEDIA', 'PBE_EVENT', 'PBE_COMMON'],
+    steps: [
+      {
+        order: 1,
+        phase: 'Etichetta la scena con Scene Tags',
+        role: 'Apri `FSceneBeginTag(1)` prima di creare gli oggetti del menu/livello e chiudi con `FSceneEndTag()` per poterli eliminare tutti con `FSceneFreeTag(1)`.',
+        apis: ['FSceneBeginTag', 'FSceneEndTag', 'FSceneFreeTag', 'FEngineMemoryReport'],
+        why: 'Elimina il tracking manuale di centinaia di ID tra menu, livelli e schermate di game over.',
+      },
+      {
+        order: 2,
+        phase: 'Tipografia multilinea, Outline, Shadow & Clip Rect',
+        role: 'Configura `FTextOutline`, `FTextShadow`, `FTextSetMaxWidth`, `FTextSetAlign`, `FTextSetLineSpacing` e ritaglia dentro `FDx12ClipRect(dx, 1, ...)`.',
+        apis: ['FTextMeasure', 'FTextOutline', 'FTextShadow', 'FTextSetMaxWidth', 'FTextSetAlign', 'FDx12ClipRect', 'FTextClip'],
+        why: 'Ottieni box di dialogo e scrollbox nitidissimi senza dover spezzare righe a mano in Python.',
+      },
+      {
+        order: 3,
+        phase: 'Easing + OnAnimDone, Input Testo, Gamepad & Chiusura Sicura',
+        role: 'Imposta `FRectSetEase(id, PBE_EASE_OUT_BACK)` + `FRectOnAnimDone`, registra `FNewCharEvent`, `FNewGamepadButtonEvent`, `FNewWindowCloseEvent` e riproduci cutscene con `FMediaVideoLoad` + `FMediaVideoSprite`.',
+        apis: ['FRectSetEase', 'FRectOnAnimDone', 'FNewCharEvent', 'FNewGamepadButtonEvent', 'FNewWindowCloseEvent', 'FMediaVideoLoad'],
+        why: 'Copre l’intero ciclo di vita di un gioco completo pronto al rilascio su Windows.',
+      },
+    ],
+    troubleshooting: [
+      {
+        symptom: 'FTextSetAlign(id, PBE_TEXT_ALIGN_CENTER) sembra non centrare il testo.',
+        fix: 'L’allineamento orizzontale richiede una larghezza di riferimento: chiama prima `FTextSetMaxWidth(id, larghezza_px)` con un valore `> 0.0`!',
+      },
+      {
+        symptom: 'La finestra si chiude comunque nonostante FNewWindowCloseEvent.',
+        fix: 'Per annullare la chiusura (es. mostrare un popup «Salva prima di uscire?»), la callback registrata deve restituire esplicitamente `False`!',
+      },
+    ],
+    codeTitle: 'Python · Box UI Ritagliato + Tipografia Pro + Easing + Char/Gamepad + Scene Tags',
+    code: `from PyBitEngine import (
+    FWindow, FWindowClose, FWindowSetMinMaxSize, FDx12Init, FDx12Loop, FDx12Free,
+    FDx12ClipRect,
+    FRectRounded, FRectClip, FRectSetEase, FRectOnAnimDone, FRectGoTo, FRectSpace, FRectZ,
+    FText, FTextMeasure, FTextOutline, FTextShadow, FTextSetMaxWidth, FTextSetAlign,
+    FTextSetLineSpacing, FTextClip, FTextSpace, FTextZ, FTextContent,
+    FNewCharEvent, FNewGamepadButtonEvent, FNewWindowCloseEvent, FNewKeyEvent,
+    FSceneBeginTag, FSceneEndTag, FSceneFreeTag, FEngineMemoryReport,
+    PBE_WINDOWED, PBE_SPACE_HUD, PBE_EASE_OUT_BACK, PBE_TEXT_ALIGN_CENTER,
+    PBE_GAMEPAD_A, RECT_MOVE_X, RECT_MOVE_Y, EVENT_PRESS, KEY_F9, KEY_ESCAPE,
+)
+
+win = FWindow(None, "UI Pro & Scene Tags", 80, 60, 1280, 720, PBE_WINDOWED)
+FWindowSetMinMaxSize(win, min_w=800, min_h=500)
+dx = FDx12Init(win, 0.04, 0.06, 0.11, 1.0)
+
+# 1. Tutto ciò che creiamo dentro tag=1 si libera con una sola chiamata FSceneFreeTag(1)
+FSceneBeginTag(1)
+
+# Clip rect GPU (slot 1: area pannello dialogo 360x220)
+FDx12ClipRect(dx, 1, 120.0, 120.0, 440.0, 240.0)
+
+FRectRounded(10, 120.0, 120.0, 440.0, 240.0, 14.0, 0.08, 0.12, 0.22, 0.95)
+FRectSpace(10, PBE_SPACE_HUD); FRectZ(10, 100)
+
+# Badge animato con Easing OUT_BACK verso un marker target (12)
+FRectRounded(11, 140.0, 400.0, 180.0, 46.0, 10.0, 0.22, 0.78, 1.0, 1.0)
+FRectRounded(12, 680.0, 180.0, 180.0, 46.0, 10.0, 0.0, 0.0, 0.0, 0.0)
+FRectSetEase(11, PBE_EASE_OUT_BACK)
+FRectOnAnimDone(11, lambda eid, kind: print("Animazione completata su ID:", eid, kind))
+FRectGoTo(11, 12, RECT_MOVE_X | RECT_MOVE_Y, 520.0)
+
+# Testo multilinea con contorno, ombra, centratura e ritaglio GPU
+FText(20, 140.0, 145.0, "Benvenuto in PyBitEngine v2! Scrivi sulla tastiera o premi A sul Gamepad.", "Segoe UI", 24.0, 0.96, 0.98, 1.0)
+FTextSetMaxWidth(20, 400.0)
+FTextSetAlign(20, PBE_TEXT_ALIGN_CENTER)
+FTextSetLineSpacing(20, 1.28)
+FTextOutline(20, 1.8, 0.04, 0.07, 0.14, 1.0)
+FTextShadow(20, 2.0, 3.0, 0.0, 0.0, 0.0, 0.65, 0.12)
+FTextClip(20, 1)
+FTextSpace(20, PBE_SPACE_HUD); FTextZ(20, 120)
+
+print("Misura testo:", FTextMeasure("PyBitEngine v2", "Segoe UI", 24.0, 400.0))
+FSceneEndTag()
+
+# Input testuale Unicode (Char Event) + Gamepad A + conferma chiusura finestra
+typed = [""]
+def on_char(ch):
+    typed[0] = (typed[0] + ch)[-28:]
+    FTextContent(20, "Input: " + typed[0])
+
+FNewCharEvent(win, on_char)
+FNewGamepadButtonEvent(0, PBE_GAMEPAD_A, lambda pressed: print("Gamepad A:", pressed))
+FNewWindowCloseEvent(win, lambda: True)  # Restituisci False per annullare la chiusura!
+FNewKeyEvent(EVENT_PRESS, KEY_F9, win, lambda: print("Memoria:", FEngineMemoryReport(dx)))
+FNewKeyEvent(EVENT_PRESS, KEY_ESCAPE, win, lambda: (FSceneFreeTag(1), FWindowClose(win)))
+
+FDx12Loop(dx)
+FDx12Free(dx)
+`,
+  },
 ];
 
 function normalizeText(value: string): string {
@@ -1707,6 +2265,8 @@ export function getFunctionDependencyChain(fn: PbeFunction): FunctionDependencyC
   const isLine = mod === 'PBE_LINE';
   const isMedia = mod === 'PBE_MEDIA';
 
+  const isParticle = mod === 'PBE_PARTICLE';
+
   const creatorApi = isRect
     ? { name: 'FRect', reason: 'Crea prima il rettangolo con il suo ID univoco.' }
     : isText
@@ -1717,7 +2277,9 @@ export function getFunctionDependencyChain(fn: PbeFunction): FunctionDependencyC
           ? { name: 'FLine', reason: 'Crea prima la linea/percorso vettoriale con il suo ID.' }
           : isMedia
             ? { name: 'FMediaGifSprite', reason: 'Crea prima lo sprite GIF (dopo FMediaGifLoad) con il suo ID.' }
-            : null;
+            : isParticle
+              ? { name: 'FParticleEmitterCreate', reason: 'Crea prima l’emettitore particellare con il suo `emitter_id`.' }
+              : null;
 
   const spaceApi = isRect
     ? 'FRectSpace'
@@ -1729,7 +2291,9 @@ export function getFunctionDependencyChain(fn: PbeFunction): FunctionDependencyC
           ? 'FLineSpace'
           : isMedia
             ? 'FMediaGifSpace'
-            : null;
+            : isParticle
+              ? 'FParticleEmitterSpace'
+              : null;
 
   const materialApi = isRect
     ? 'FRectMaterial'
@@ -1741,7 +2305,196 @@ export function getFunctionDependencyChain(fn: PbeFunction): FunctionDependencyC
           ? 'FLineMaterial'
           : isMedia
             ? 'FMediaGifMaterial'
-            : null;
+            : isParticle
+              ? 'FParticleEmitterMaterial'
+              : null;
+
+  // 0A) PARTICLES (PBE_PARTICLE)
+  if (isParticle) {
+    const isCreate = /EmitterCreate/i.test(n);
+    const isStartOrBurst = /EmitterStart|EmitterBurst/i.test(n);
+    return {
+      beforeApis: dedupeRefs(
+        [
+          { name: 'FWindow', reason: 'Apre la finestra Win32.' },
+          { name: 'FDx12Init', reason: 'Inizializza DirectX 12.' },
+          ...(!isCreate ? [{ name: 'FParticleEmitterCreate', reason: 'Crea l’emettitore e alloca il pool di particelle SoA.' }] : []),
+        ],
+        n
+      ),
+      afterApis: dedupeRefs(
+        [
+          ...(isCreate
+            ? [
+                { name: 'FParticleEmitterConfig', reason: 'Imposta angolo cono, velocità, durata di vita e rate di emissione.' },
+                { name: 'FParticleEmitterColor', reason: 'Imposta sfumatura colore da nascita a dissolvenza.' },
+                { name: 'FParticleEmitterBlend', reason: 'Usa `PBE_BLEND_ADDITIVE` per fuoco, scintille e magia.' },
+              ]
+            : []),
+          ...(!isStartOrBurst
+            ? [
+                { name: 'FParticleEmitterStart', reason: 'Avvia l’emissione continua (oppure usa `FParticleEmitterBurst` per esplosioni).' },
+              ]
+            : []),
+          { name: 'FDx12SetBloom', reason: 'Opzionale: aggiunge bagliore HDR sulle particelle additive.' },
+          { name: 'FDx12Loop', reason: 'Avvia il tick C nativo che simula e disegna le particelle.' },
+        ],
+        n
+      ),
+      whyNeeded:
+        '`PBE_PARTICLE` simula fino a migliaia di particelle nativamente in C (`pbe_particle.dll`): dopo `FParticleEmitterCreate` devi configurare forma/velocità e chiamare `FParticleEmitterStart` (flusso continuo) o `FParticleEmitterBurst` (esplosione singola).',
+      ifNothingHappens: [
+        'Hai chiamato `FParticleEmitterStart(id)` (con `rate > 0`) oppure `FParticleEmitterBurst(id, count)`?',
+        'Se le luci dinamiche sono accese, imposta `FParticleEmitterMaterial(id, PBE_MATERIAL_UNLIT)` e `FParticleEmitterBlend(id, PBE_BLEND_ADDITIVE)`.',
+      ],
+      relatedWorkflowIds: ['native-particles-blend', 'particles-batch-max'],
+    };
+  }
+
+  // 0B) TILEMAPS & ASYNC/HOT-RELOAD (PBE_SPRITE)
+  if (isSprite && (/Tilemap/i.test(n) || /Preload|Reload/i.test(n))) {
+    const isTilemap = /Tilemap/i.test(n);
+    const isCreate = /TilemapCreate/i.test(n);
+    return {
+      beforeApis: dedupeRefs(
+        [
+          { name: 'FWindow', reason: 'Apre la finestra.' },
+          { name: 'FDx12Init', reason: 'Inizializza DirectX 12.' },
+          ...(isTilemap ? [{ name: 'FSpriteLoad', reason: 'Carica il PNG tileset (atlas) per ottenere `tex_id`.' }] : []),
+          ...(isTilemap && !isCreate ? [{ name: 'FTilemapCreate', reason: 'Crea prima la griglia tilemap con il suo `tilemap_id`.' }] : []),
+        ],
+        n
+      ),
+      afterApis: dedupeRefs(
+        [
+          ...(isTilemap
+            ? [
+                { name: 'FTilemapSetRegion', reason: 'Popola intere aree della mappa in un colpo solo (`-1` = cella vuota).' },
+                { name: 'FTilemapGetTile', reason: 'Legge il tassello in `(col, row)` in O(1) per collisioni piattaforma.' },
+              ]
+            : [
+                { name: 'FSpritePreloadPending', reason: 'Verifica quante texture asincrone sono ancora in caricamento.' },
+                { name: 'FSpriteTex', reason: 'Crea gli sprite condividendo la texture caricata.' },
+              ]),
+          { name: 'FDx12Loop', reason: 'Renderizza la tilemap con frustum culling automatico in GPU.' },
+        ],
+        n
+      ),
+      whyNeeded: isTilemap
+        ? 'Le Tilemap native disegnano in GPU solo i tasselli visibili nella camera pescando da un unico atlas `tex_id` (`-1` lascia la cella trasparente).'
+        : '`FSpritePreloadAsync` decodifica i PNG in background senza bloccare il frame, mentre `FSpriteReload`/`FSpriteReloadId` aggiorna le texture a caldo dal disco.',
+      ifNothingHappens: isTilemap
+        ? [
+            'Verifica che `atlas_cols` e `atlas_rows` in `FTilemapCreate` corrispondano alla griglia reale del file PNG.',
+            'Ricorda che una tilemap nasce vuota (`-1`): popola le celle con `FTilemapSetRegion` o `FTilemapSetTile`.',
+          ]
+        : ['Controlla che il percorso del file esista e che `FSpriteLoad` restituisca un `tex_id >= 0`.'],
+      relatedWorkflowIds: ['tilemap-async-reload', 'sprites-gifs-audio'],
+    };
+  }
+
+  // 0C) VIDEO PLAYER & ANIM LOAD (PBE_MEDIA)
+  if (isMedia && (/Video|AnimLoad/i.test(n))) {
+    const isVideoLoad = /VideoLoad/i.test(n);
+    const isAnim = /AnimLoad/i.test(n);
+    return {
+      beforeApis: dedupeRefs(
+        [
+          { name: 'FWindow', reason: 'Apre la finestra Win32.' },
+          { name: 'FDx12Init', reason: 'Inizializza DirectX 12.' },
+          ...(!isVideoLoad && !isAnim ? [{ name: 'FMediaVideoLoad', reason: 'Apre il file video MP4/WMV via Media Foundation e restituisce `video_id`.' }] : []),
+        ],
+        n
+      ),
+      afterApis: dedupeRefs(
+        isAnim
+          ? [
+              { name: 'FMediaGifSprite', reason: 'Istanzia l’animazione GIF/APNG/WebP sullo schermo.' },
+              { name: 'FDx12Loop', reason: 'Avanza automaticamente i frame in C.' },
+            ]
+          : [
+              { name: 'FMediaVideoSprite', reason: 'Collega il video a uno sprite rettangolare nella scena.' },
+              { name: 'FMediaVideoPlay', reason: 'Avvia la riproduzione (usa `FMediaVideoSetLoop` per il loop).' },
+              { name: 'FDx12Loop', reason: 'Aggiorna i fotogrammi video in GPU.' },
+            ],
+        n
+      ),
+      whyNeeded: isAnim
+        ? '`FMediaAnimLoad` rileva automaticamente GIF, APNG e WebP animati restituendo un `asset_id` compatibile con `FMediaGifSprite`.'
+        : 'Il Video Player (`FMediaVideoLoad` → `FMediaVideoSprite` → `FMediaVideoPlay`) decodifica MP4 tramite Windows Media Foundation direttamente su una texture sprite DX12.',
+      ifNothingHappens: [
+        'Hai chiamato sia `FMediaVideoSprite` (per posizionarlo in scena) sia `FMediaVideoPlay(video_id)` (per avviarlo)?',
+      ],
+      relatedWorkflowIds: ['ui-pro-video-gamepad-tags', 'sprites-gifs-audio'],
+    };
+  }
+
+  // 0D) CLIP RECT, BLEND, EASING, ONANIMDONE, COLLISION MASK, GETSTATE (SCENE EXTRAS)
+  if (/Clip$|Blend$|SetEase$|OnAnimDone$|CollisionMask$|GetState$|Visible$/i.test(n) && creatorApi) {
+    const isClip = /Clip$/i.test(n);
+    const isEase = /SetEase$|OnAnimDone$/i.test(n);
+    const isMask = /CollisionMask$/i.test(n);
+    return {
+      beforeApis: dedupeRefs(
+        [
+          { name: 'FWindow', reason: 'Apre la finestra.' },
+          { name: 'FDx12Init', reason: 'Inizializza DirectX 12.' },
+          ...(isClip ? [{ name: 'FDx12ClipRect', reason: 'Definisce prima lo slot scissor `1..255` (slot `0` disattiva il ritaglio).' }] : []),
+          creatorApi,
+        ],
+        n
+      ),
+      afterApis: dedupeRefs(
+        [
+          ...(isEase ? [{ name: 'FRectGoTo', reason: 'Avvia una transizione C (es. `*GoTo`, `*TransparencyTo`) che userà la curva di easing.' }] : []),
+          ...(isMask ? [{ name: 'FRectCollider', reason: 'I layer/mask filtrano le collisioni registrate su questo oggetto.' }] : []),
+          { name: 'FDx12Loop', reason: 'Applica lo stato aggiornato durante il rendering DirectX 12.' },
+        ],
+        n
+      ),
+      whyNeeded: isClip
+        ? 'Ritaglia l’oggetto in GPU dentro il rettangolo definito da `FDx12ClipRect(dx, clip_id, x, y, w, h)` (`clip_id = 0` rimuove il ritaglio).'
+        : isEase
+          ? 'Le curve `PBE_EASE_*` rendono elastiche e naturali le animazioni native C, mentre `OnAnimDone` notifica Python al completamento.'
+          : isMask
+            ? 'Le bitmask `(layer, mask)` filtrano le collisioni in C: due oggetti collidono solo se `(layerA & maskB) != 0` e `(layerB & maskA) != 0`.'
+            : 'Modifica visibilità, blend mode (`ALPHA`/`ADDITIVE`/`MULTIPLY`) o legge lo stato live dell’entità in memoria C.',
+      ifNothingHappens: [
+        ...(isClip ? ['Controlla che `clip_id` sia tra `1` e `255` e che tu abbia chiamato `FDx12ClipRect(dx, clip_id, ...)` prima.'] : []),
+        ...(isMask ? ['Ricorda che il controllo layer/mask è simmetrico su entrambi gli oggetti coinvolti nella collisione.'] : []),
+        'Verifica che l’ID dell’oggetto esista già prima di chiamare questa funzione.',
+      ],
+      relatedWorkflowIds: isMask ? ['spatial-raycast-hierarchy', 'wasd-collisions'] : ['ui-pro-video-gamepad-tags', 'native-particles-blend'],
+    };
+  }
+
+  // 0E) SCENE TAGS & ENGINE MEMORY REPORT (PBE_COMMON)
+  if (mod === 'PBE_COMMON' && /SceneBeginTag|SceneEndTag|SceneFreeTag|SceneClear|EngineMemoryReport/i.test(n)) {
+    return {
+      beforeApis: dedupeRefs(
+        [
+          { name: 'FWindow', reason: 'Apre la finestra.' },
+          { name: 'FDx12Init', reason: 'Inizializza DirectX 12.' },
+        ],
+        n
+      ),
+      afterApis: dedupeRefs(
+        [
+          { name: 'FSceneBeginTag', reason: 'Apre un gruppo di tag prima di creare gli oggetti di un livello.' },
+          { name: 'FSceneEndTag', reason: 'Chiude il tag corrente tornando al tag di default 0.' },
+          { name: 'FSceneFreeTag', reason: 'Elimina in un colpo solo tutte le entità di tutti i moduli con quel tag.' },
+          { name: 'FSceneClear', reason: 'Svuota completamente tutti i moduli della scena e fa memory trim.' },
+        ],
+        n
+      ),
+      whyNeeded:
+        'Gli orchestratori di `PBE_COMMON` coordinano tutti i moduli contemporaneamente: `FSceneBeginTag`/`FSceneEndTag`/`FSceneFreeTag` gestiscono i cambi livello senza tracciare ID, `FSceneClear` azzera l’intero motore e `FEngineMemoryReport` aggrega la diagnostica RAM/VRAM.',
+      ifNothingHappens: [
+        'Chiama `FSceneBeginTag(tag)` PRIMA di creare gli oggetti che vuoi raggruppare e `FSceneEndTag()` subito dopo.',
+      ],
+      relatedWorkflowIds: ['ui-pro-video-gamepad-tags', 'minimal-starter'],
+    };
+  }
 
   // 1) MATERIAL (*Material*) — e.g. FTextMaterial, FRectMaterial, FSpriteMaterial, FLineMaterial, FMediaGifMaterial
   if (/Material/i.test(n) && creatorApi) {
@@ -2230,70 +2983,112 @@ export function getFunctionDependencyChain(fn: PbeFunction): FunctionDependencyC
     };
   }
 
-  // 16) WORLD (PBE_WORLD — Orbits, Chains, Intersects)
+  // 16) WORLD (PBE_WORLD — Orbits, Chains, Attach, Spatial Queries, Raycast, Intersects)
   if (mod === 'PBE_WORLD') {
     const isOrbit = /Orbit/i.test(n);
     const isChain = /Chain/i.test(n);
+    const isAttach = /Attach|Detach/i.test(n);
+    const isQueryOrRay = /Query|Raycast/i.test(n);
     return {
       beforeApis: dedupeRefs(
         [
           { name: 'FWindow', reason: 'Crea la finestra.' },
           { name: 'FDx12Init', reason: 'Inizializza DirectX 12.' },
-          { name: 'FRect', reason: 'Crea PRIMA tutti gli oggetti coinvolti (testa, bersaglio, satelliti o segmenti) con FRect/FSprite/FText.' },
+          { name: 'FRect', reason: 'Crea PRIMA tutti gli oggetti coinvolti (genitore, figli, bersagli o segmenti) con FRect/FSprite/FText/FLine.' },
         ],
         n
       ),
       afterApis: dedupeRefs(
         [
           ...(isOrbit ? [{ name: 'FWorldOrbitStop', reason: 'Ferma l’orbita quando uno scudo/satellite viene distrutto.' }] : []),
+          ...(isAttach ? [{ name: 'FWorldDetach', reason: 'Scollega il figlio dal genitore quando serve (es. torretta distrutta).' }] : []),
+          ...(isQueryOrRay ? [{ name: 'FWorldRaycastAll', reason: 'Ottiene tutti gli impatti lungo un raggio ordinati per distanza.' }] : []),
           ...(isChain
             ? [
                 { name: 'FWorldChainAppend', reason: 'Allunga la catena a runtime (es. quando il serpente mangia una mela).' },
                 { name: 'FWorldChainRemove', reason: 'Rimuove la catena quando la partita ricomincia.' },
               ]
             : []),
-          { name: 'FDx12Loop', reason: 'Aggiorna automaticamente orbite e catene in C ad ogni frame.' },
+          { name: 'FDx12Loop', reason: 'Aggiorna automaticamente orbite, gerarchie e catene in C ad ogni frame.' },
         ],
         n
       ),
-      whyNeeded:
-        '`PBE_WORLD` collega oggetti già esistenti di qualsiasi tipo (`PBE_WORLD_RECT`, `PBE_WORLD_SPRITE`, `PBE_WORLD_TEXT`, `PBE_WORLD_LINE`). Ricorda che `FWorldOrbit` usa **radianti al secondo** (`math.radians(...)`), non gradi!',
+      whyNeeded: isAttach
+        ? '`FWorldAttach` crea una gerarchia parent-child nativa in C (`PBE_ATTACH_POS`, `PBE_ATTACH_ROT`, `PBE_ATTACH_ALL`): muovendo o ruotando il genitore, il figlio segue automaticamente.'
+        : isQueryOrRay
+          ? 'Le Spatial Query (`FWorldQueryCircle`, `FWorldQueryRect`) e i Raycast (`FWorldRaycast`, `FWorldRaycastAll`) interrogano la scena in C filtrando per bitmask `PBE_QUERY_*`.'
+          : '`PBE_WORLD` collega oggetti già esistenti di qualsiasi tipo (`PBE_WORLD_RECT`, `PBE_WORLD_SPRITE`, `PBE_WORLD_TEXT`, `PBE_WORLD_LINE`). Usa `FWorldOrbitDeg` (o `degrees=True`) se pensi in gradi al secondo!',
       ifNothingHappens: [
-        'Verifica di aver creato tutti gli ID (sia il centro/testa sia i satelliti/segmenti) PRIMA di chiamare questa funzione.',
-        'Per le orbite usa `speed=math.radians(gradi_al_sec)` e la costante `PBE_WORLD_*` corrispondente al tipo reale dell’oggetto.',
+        'Verifica di aver creato tutti gli ID coinvolti PRIMA di chiamare questa funzione.',
+        ...(isQueryOrRay
+          ? ['Controlla che `type_mask` includa il tipo reale dei bersagli (`PBE_QUERY_RECT`, `PBE_QUERY_SPRITE`, `PBE_QUERY_ALL`).']
+          : ['Usa la costante `PBE_WORLD_*` corrispondente al tipo reale dell’oggetto; su `FWorldOrbit` passa `degrees=True` o usa `FWorldOrbitDeg` se lavori in gradi.']),
       ],
-      relatedWorkflowIds: isOrbit || isChain ? ['orbits-chains'] : ['wasd-collisions', 'orbits-chains'],
+      relatedWorkflowIds: isAttach || isQueryOrRay ? ['spatial-raycast-hierarchy'] : isOrbit || isChain ? ['orbits-chains'] : ['wasd-collisions', 'spatial-raycast-hierarchy'],
     };
   }
 
   // 17) EVENTS (PBE_EVENT)
   if (mod === 'PBE_EVENT') {
-    const isWidget = /Widget/i.test(n);
+    const isWidget =
+      /Widget|(Rect|Text|Sprite|MediaGif|Line)Mouse/i.test(n) || grp === 'Eventi Mouse su Widget';
+    const isMousePolling = /MousePos|WidgetHitTest|WidgetIsHovered/i.test(n);
     const isMouse = /Mouse/i.test(n);
+    const widgetCreator = /TextMouse/i.test(n)
+      ? { name: 'FText', reason: 'Crea prima l’oggetto testo con il suo `text_id`.' }
+      : /SpriteMouse/i.test(n)
+        ? { name: 'FSprite', reason: 'Crea prima lo sprite con il suo `sprite_id`.' }
+        : /MediaGifMouse/i.test(n)
+          ? { name: 'FMediaGifLoad', reason: 'Carica prima la GIF e istanziala con `FMediaGifSprite`.' }
+          : /LineMouse/i.test(n)
+            ? { name: 'FLine', reason: 'Crea prima la linea/polilinea con il suo `line_id`.' }
+            : { name: 'FRect', reason: 'Crea prima il widget (Rect/Text/Sprite/MediaGif/Line) con il suo ID.' };
     return {
       beforeApis: dedupeRefs(
         [
           { name: 'FWindow', reason: 'Crea la finestra target a cui agganciare gli eventi.' },
           { name: 'FDx12Init', reason: 'Inizializza il loop grafico che smista gli eventi Win32.' },
-          ...(isWidget ? [{ name: 'FRect', reason: 'Crea prima il widget (Rect/Sprite/Text/Line) con il suo ID.' }] : []),
+          ...(isWidget ? [widgetCreator] : []),
         ],
         n
       ),
       afterApis: dedupeRefs(
         [
+          ...(isWidget
+            ? [
+                {
+                  name: 'FWindowSetCursor',
+                  reason: 'Opzionale: imposta `PBE_CURSOR_HAND` in Enter e `FWindowResetCursor` in Leave.',
+                },
+                {
+                  name: 'FEventWidgetIsHovered',
+                  reason: 'Interroga in qualsiasi momento se il widget è sotto il puntatore (camera + parallasse Z).',
+                },
+              ]
+            : []),
           ...(isMouse && !isWidget
-            ? [{ name: 'FDx12ScreenToWorld', reason: 'Converte `(mx, my)` della finestra in coordinate mondo se usi camera/zoom.' }]
+            ? [
+                {
+                  name: 'FDx12ScreenToWorld',
+                  reason: 'Converte `(mx, my)` della finestra in coordinate mondo se usi camera/zoom.',
+                },
+                {
+                  name: 'FEventMousePos',
+                  reason: 'Legge l’ultima posizione `(x, y)` del mouse anche fuori da una callback.',
+                },
+              ]
             : []),
           { name: 'FNewWindowEvent', reason: 'Ascolta `WINDOW_INACTIVE` / `WINDOW_RESIZE` per input e proporzioni sicure.' },
           { name: 'FDx12Loop', reason: 'Avvia la pompa messaggi nativa: senza FDx12Loop le callback non scattano mai!' },
         ],
         n
       ),
-      whyNeeded:
-        'Gli eventi PyBitEngine sono callback native invocate dentro `FDx12Loop(dx)`: registrano la risposta a tastiera, mouse o finestra prima di entrare nel loop.',
+      whyNeeded: isMousePolling
+        ? 'Le API di polling mouse/widget di `PBE_EVENT` interrogano in C la posizione client del cursore e l’hit-test esatto sui widget (già compensato per `PBE_SPACE_HUD`/`WORLD`, camera, zoom e parallasse Z).'
+        : 'Gli eventi PyBitEngine sono callback native invocate dentro `FDx12Loop(dx)`: registrano la risposta a tastiera, mouse su finestra, mouse su singoli widget (con `MouseLeave` sempre prima di `MouseEnter`) o finestra prima di entrare nel loop.',
       ifNothingHappens: [
-        'Assicurati di chiamare `FDx12Loop(dx)` dopo aver registrato gli eventi e di passare `win` (l’HWND della finestra) come target.',
-        'Nei widget mouse, verifica di passare il tipo esatto (`PBE_WORLD_RECT`, `PBE_WORLD_SPRITE`, ecc.) e l’ID esistente.',
+        'Assicurati di chiamare `FDx12Loop(dx)` dopo aver registrato gli eventi e di chiamare le API `PBE_EVENT` dal thread principale che ha creato la finestra.',
+        'Nei widget mouse generici (`FNewWidgetMouse*`), usa `PBE_WIDGET_RECT`, `PBE_WIDGET_TEXT`, `PBE_WIDGET_SPRITE`, `PBE_WIDGET_MEDIA` o `PBE_WIDGET_LINE` (oppure usa le scorciatoie tipizzate `FNewRectMouse*`, `FNewSpriteMouse*`, ecc.).',
       ],
       relatedWorkflowIds: isWidget
         ? ['ui-buttons-counters']
@@ -2307,6 +3102,7 @@ export function getFunctionDependencyChain(fn: PbeFunction): FunctionDependencyC
   if (mod === 'PBE_WINDOW') {
     const isCreate = n === 'FWindow' || n === 'Window';
     const isTransparent = /Transparent/i.test(n);
+    const isCursor = /Cursor/i.test(n) || grp === 'Cursore del Mouse';
     return {
       beforeApis: dedupeRefs(
         [...(!isCreate ? [{ name: 'FWindow', reason: 'Crea prima la finestra e ottiene il suo `HWND`.' }] : [])],
@@ -2314,6 +3110,18 @@ export function getFunctionDependencyChain(fn: PbeFunction): FunctionDependencyC
       ),
       afterApis: dedupeRefs(
         [
+          ...(isCursor
+            ? [
+                {
+                  name: 'FNewRectMouseEnterEvent',
+                  reason: 'Abbina `FWindowSetCursor(win, PBE_CURSOR_HAND)` all’hover su un pulsante.',
+                },
+                {
+                  name: 'FWindowResetCursor',
+                  reason: 'Ripristina la freccia di sistema (`PBE_CURSOR_ARROW`) all’uscita dal widget.',
+                },
+              ]
+            : []),
           { name: 'FDx12Init', reason: 'Inizializza DirectX 12 sulla finestra appena creata.' },
           ...(isTransparent
             ? [{ name: 'FNewKeyEvent', reason: 'Aggiungi ESC -> FWindowClose se usi PBE_BORDERLESS senza pulsante X.' }]
@@ -2323,12 +3131,22 @@ export function getFunctionDependencyChain(fn: PbeFunction): FunctionDependencyC
         ],
         n
       ),
-      whyNeeded:
-        '`FWindow` crea solo la finestra vuota di Windows: per vedere grafica, testi o luci devi sempre passare `win` a `FDx12Init(win, ...)` e chiudere lo script con `FDx12Loop(dx)`.',
-      ifNothingHappens: [
-        'Se la finestra si apre e si chiude in un istante, manca `FDx12Loop(dx)` alla fine del programma.',
-      ],
-      relatedWorkflowIds: isTransparent ? ['desktop-overlay'] : ['minimal-starter', 'multi-pc-scaling'],
+      whyNeeded: isCursor
+        ? 'Le API Cursore di `PBE_WINDOW` cambiano il puntatore Win32 della finestra (`PBE_CURSOR_*`, oppure file `.cur`/`.ani`) gestendo automaticamente `WM_SETCURSOR`. Ricorda che `0` è `ERROR_SUCCESS` in Win32 e che `PBE_CURSOR_ARROW == 0` (confronta `FWindowGetCursor(win) is None`, mai `if not ...`).'
+        : '`FWindow` crea solo la finestra vuota di Windows: per vedere grafica, testi o luci devi sempre passare `win` a `FDx12Init(win, ...)` e chiudere lo script con `FDx12Loop(dx)`.',
+      ifNothingHappens: isCursor
+        ? [
+            'Controlla il codice Win32 restituito (`0 == ERROR_SUCCESS`, non `True`/`False`): `87` indica parametro/costante invalida, `1400` indica HWND non valido.',
+            'Per `FWindowGetCursor(win)`, usa `if cur is None:` perché `PBE_CURSOR_ARROW` vale `0`!',
+          ]
+        : [
+            'Se la finestra si apre e si chiude in un istante, manca `FDx12Loop(dx)` alla fine del programma.',
+          ],
+      relatedWorkflowIds: isTransparent
+        ? ['desktop-overlay']
+        : isCursor
+          ? ['ui-buttons-counters', 'minimal-starter']
+          : ['minimal-starter', 'multi-pc-scaling'],
     };
   }
 

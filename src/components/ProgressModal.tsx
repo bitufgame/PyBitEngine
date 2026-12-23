@@ -247,7 +247,7 @@ export function ProgressModal({
                 </div>
                 <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                   Accedi subito a tutte le {metrics.totalLessons} lezioni, ai {metrics.totalGames}{' '}
-                  giochi, alle guide e a tutte le 1.280 API. I tuoi progressi reali restano salvati
+                  giochi, alle guide e a tutte le 1.891 API. I tuoi progressi reali restano salvati
                   se la disattivi.
                 </p>
               </div>
@@ -372,9 +372,10 @@ export function ProgressModal({
                   Se accedi con Google ci aiuti a sapere quanti sviluppatori consultano PyBitEngine e,
                   come ringraziamento 100% gratuito, sblocchi tutta la{' '}
                   <strong className="text-slate-900 dark:text-slate-100">
-                    Palestra PyBitEngine: oltre 1.300 quiz su tutte le 1.280 funzioni API, il
-                    Glossario tecnico completo, 3 giochi bonus pronti, 6 trucchi grafici, 5 guide
-                    semplificate con diagrammi, API Preferite e Appunti cloud
+                    Palestra PyBitEngine: oltre 1.970 quiz su tutte le 1.891 funzioni API, 20 esempi
+                    ufficiali spiegati funzione per funzione e riga per riga (con correzioni e
+                    ottimizzazioni), il Glossario tecnico completo, 3 giochi bonus pronti, 6 trucchi
+                    grafici, 5 guide semplificate con diagrammi, API Preferite e Appunti cloud
                   </strong>
                   .
                 </p>

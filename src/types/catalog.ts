@@ -1,4 +1,5 @@
 export type ApiLane = 'normal' | 'normal-batch' | 'max' | 'max-batch';
+export type PbeLane = ApiLane;
 
 export type LaneFilter = 'all' | ApiLane;
 
@@ -12,6 +13,7 @@ export interface PbeParam {
   required: boolean;
   defaultValue: string | null;
   description: string;
+  keywordOnly?: boolean;
 }
 
 export interface PbeFunction {

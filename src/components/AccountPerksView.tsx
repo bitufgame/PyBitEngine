@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
   ArrowUpRight,
   Award,
   BookOpen,
+  Bug,
   CheckCircle2,
+  FileCode2,
   Gamepad2,
   GraduationCap,
   Heart,
@@ -17,12 +19,14 @@ import {
   Search,
   Sparkles,
   Star,
+  Terminal,
   Trash2,
   Trophy,
   Wand2,
+  Wrench,
   XCircle,
 } from 'lucide-react';
-import { PbeFunction } from '../types/catalog';
+import { PbeFunction, PbeLane } from '../types/catalog';
 import { ArenaQuizQuestion } from '../data/bonusQuizzes';
 import {
   PLUS_BONUS_GAMES,
@@ -44,14 +48,25 @@ import {
   getAllArenaQuestions,
   getMasteryBreakdown,
 } from '../utils/accountPerks';
+import { OFFICIAL_EXAMPLES } from '../data/officialExamplesData';
+import { DEBUG_CHALLENGES } from '../data/debugChallengesData';
+import { GUEST_FREE_DRILL_LIMIT } from '../utils/codeDrillEngine';
 import { CloudUserSummary } from './ProgressModal';
 import { InlineMarkdown } from './InlineMarkdown';
 import { CodeBlock } from './CodeBlock';
+import { LiveEngineShowcase } from './LiveEngineShowcase';
+import { PalestraCodeDrill } from './PalestraCodeDrill';
+import { PalestraDebugMemoryLab } from './PalestraDebugMemoryLab';
 import { PlusGuideDiagram } from './PlusGuideDiagram';
+import {
+  OfficialExamplesGuestPreview,
+  OfficialExamplesUnlockedLab,
+} from './OfficialExamplesLab';
+import { LearningStudioSection } from './LearningStudioSection';
 
-import neonBreakerImg from '../assets/images/plus_game_neon_breaker_1797695727549.jpg';
-import orbitSurvivorImg from '../assets/images/plus_game_orbit_survivor_1797695728634.jpg';
-import torchPlatformerImg from '../assets/images/plus_game_torch_platformer_1797695731253.jpg';
+import neonBreakerImg from '../assets/images/plus_game_neon_breaker_real.png';
+import orbitSurvivorImg from '../assets/images/plus_game_orbit_survivor_real.png';
+import torchPlatformerImg from '../assets/images/plus_game_torch_platformer_real.png';
 
 const PLUS_GAME_ARTWORK: Record<PlusBonusGameId, string> = {
   'plus-neon-breaker': neonBreakerImg,
@@ -65,6 +80,7 @@ interface AccountPerksViewProps {
   progression: ProgressionState;
   perks: AccountPerksState;
   allFunctions: PbeFunction[];
+  initialExampleId?: string | null;
   onOpenProgress: () => void;
   onRecordQuizSession: (correctCount: number, totalCount: number) => void;
   onToggleBookmark: (apiName: string) => void;
@@ -73,14 +89,14 @@ interface AccountPerksViewProps {
   onGoToLesson: (lessonIndex: number) => void;
 }
 
-type PalestraTab = 'quiz' | 'games' | 'tricks' | 'simplified' | 'workspace';
+type PalestraTab = 'studio' | 'quiz' | 'drill' | 'debug' | 'examples' | 'games' | 'tricks' | 'simplified' | 'workspace';
 
 const CATEGORY_OPTIONS: Array<{ id: QuizCategoryFilter; label: string }> = [
   { id: 'all', label: 'Tutte' },
   { id: '2d', label: '2D & Basi' },
   { id: '2.5d', label: '2.5D & Luci' },
   { id: 'pro-c', label: 'Pro C, ABI & MAX' },
-  { id: 'api', label: 'Funzioni API (1.280)' },
+  { id: 'api', label: 'Funzioni API (Tutte)' },
 ];
 
 const MODULE_OPTIONS: string[] = [
@@ -93,13 +109,22 @@ const MODULE_OPTIONS: string[] = [
   'PBE_LINE',
   'PBE_AUDIO',
   'PBE_MEDIA',
+  'PBE_PARTICLE',
   'PBE_WORLD',
   'PBE_EVENT',
   'PBE_PACK',
   'PBE_COMMON',
 ];
 
-const DECK_LENGTH_OPTIONS: number[] = [5, 10, 20];
+const LANE_OPTIONS: Array<{ id: 'all' | PbeLane; label: string }> = [
+  { id: 'all', label: 'Tutte le corsie ABI' },
+  { id: 'normal', label: 'NORMAL (singole)' },
+  { id: 'normal-batch', label: 'NORMAL · BATCH' },
+  { id: 'max', label: 'MAX (puntatori C)' },
+  { id: 'max-batch', label: 'MAX · BATCH' },
+];
+
+const DECK_LENGTH_OPTIONS: number[] = [5, 10, 20, 50, 9999];
 
 const TRICK_FILTERS: Array<{ id: 'all' | PlusTrickCategory; label: string }> = [
   { id: 'all', label: 'Tutti i trucchi (6)' },
@@ -114,6 +139,7 @@ export function AccountPerksView({
   progression,
   perks,
   allFunctions,
+  initialExampleId,
   onOpenProgress,
   onRecordQuizSession,
   onToggleBookmark,
@@ -121,15 +147,30 @@ export function AccountPerksView({
   onOpenFunctionByName,
   onGoToLesson,
 }: AccountPerksViewProps) {
-  const [activeTab, setActiveTab] = useState<PalestraTab>('quiz');
+  const [activeTab, setActiveTab] = useState<PalestraTab>(() =>
+    initialExampleId ? 'examples' : 'quiz'
+  );
   const [selectedGameId, setSelectedGameId] = useState<PlusBonusGameId>(PLUS_BONUS_GAMES[0].id);
   const [trickFilter, setTrickFilter] = useState<'all' | PlusTrickCategory>('all');
   const [selectedGuideId, setSelectedGuideId] = useState<string>(PLUS_SIMPLIFIED_GUIDES[0].id);
 
+  useEffect(() => {
+    if (!initialExampleId) return;
+    if (isCloudSignedIn) {
+      setActiveTab('examples');
+    } else {
+      window.setTimeout(() => {
+        const el = document.getElementById('official-examples-preview');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    }
+  }, [initialExampleId, isCloudSignedIn]);
+
   const [quizCategory, setQuizCategory] = useState<QuizCategoryFilter>('all');
   const [quizModule, setQuizModule] = useState<string>('all');
+  const [quizLane, setQuizLane] = useState<'all' | PbeLane>('all');
   const [quizSearch, setQuizSearch] = useState<string>('');
-  const [quizLength, setQuizLength] = useState<number>(5);
+  const [quizLength, setQuizLength] = useState<number>(10);
   const [deckSeed, setDeckSeed] = useState<number>(() => Date.now() & 0xfffffff);
   const [variantSeed, setVariantSeed] = useState<number>(0);
   const [questionIdx, setQuestionIdx] = useState<number>(0);
@@ -146,6 +187,7 @@ export function AccountPerksView({
     [allFunctions, variantSeed]
   );
   const totalPoolCount = allQuestionsPool.length;
+  const totalDebugCount = DEBUG_CHALLENGES.length + allFunctions.length;
   const guestFreeCount = useMemo(
     () => allQuestionsPool.filter((q) => q.guestFree).length,
     [allQuestionsPool]
@@ -156,6 +198,7 @@ export function AccountPerksView({
       buildQuizDeck(isCloudSignedIn ? quizCategory : 'all', isCloudSignedIn ? quizLength : 5, deckSeed, {
         allFunctions,
         moduleFilter: isCloudSignedIn ? quizModule : 'all',
+        laneFilter: isCloudSignedIn ? quizLane : 'all',
         guestOnly: !isCloudSignedIn,
         searchQuery: isCloudSignedIn ? quizSearch : '',
         includeFunctionQuizzes: true,
@@ -168,6 +211,7 @@ export function AccountPerksView({
       deckSeed,
       allFunctions,
       quizModule,
+      quizLane,
       quizSearch,
       variantSeed,
     ]
@@ -244,13 +288,15 @@ export function AccountPerksView({
   const restartQuiz = (
     nextCategory: QuizCategoryFilter = quizCategory,
     nextModule: string = quizModule,
-    nextLength: number = quizLength
+    nextLength: number = quizLength,
+    nextLane: 'all' | PbeLane = quizLane
   ) => {
     setQuizCategory(nextCategory);
     setQuizModule(nextModule);
+    setQuizLane(nextLane);
     setQuizLength(nextLength);
     setDeckSeed((prev) => (prev + 7919) & 0xfffffff);
-    setVariantSeed((prev) => (prev + 1) % 4);
+    setVariantSeed((prev) => (prev + 1) % 5);
     setQuestionIdx(0);
     setSelectedChoice(null);
     setCorrectCount(0);
@@ -285,95 +331,139 @@ export function AccountPerksView({
 
     return (
       <div className="mx-auto max-w-[1240px] space-y-10 px-4 py-7 sm:px-6 lg:py-9">
-        {/* Hero */}
-        <section className="pbe-hero-surface rounded-xl border border-slate-200 dark:border-slate-800/90 p-6 sm:p-8 space-y-6">
-          <div className="max-w-3xl space-y-3">
-            <div className="flex flex-wrap items-center gap-x-2 text-xs font-mono">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-sky-600 dark:text-sky-400">
-                <GraduationCap className="h-3.5 w-3.5" />
-                <span>Palestra PyBitEngine</span>
-              </span>
-              <span className="text-slate-400 dark:text-slate-600">·</span>
-              <span className="text-slate-600 dark:text-slate-400">
-                100% gratuita · Accesso mai obbligatorio
-              </span>
+        {/* Hero — 2-Column Typographic Intro + Live Code-Faithful DX12 Stage */}
+        <section className="pbe-hero-surface overflow-hidden rounded-2xl border border-slate-200/90 dark:border-slate-800/90 p-6 sm:p-8 lg:p-9 space-y-7">
+          <div className="grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-center">
+            <div className="space-y-5">
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center gap-x-2 text-xs font-mono">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-sky-600 dark:text-sky-400">
+                    <GraduationCap className="h-3.5 w-3.5" />
+                    <span>Palestra PyBitEngine</span>
+                  </span>
+                  <span className="text-slate-300 dark:text-slate-700">·</span>
+                  <span className="text-slate-600 dark:text-slate-400">
+                    100% gratuita · Accesso mai obbligatorio
+                  </span>
+                </div>
+
+                <h1 className="text-balance text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl lg:text-[34px] lg:leading-[1.12]">
+                  Allenati su tutte le {allFunctions.length.toLocaleString('it-IT')} API:{' '}
+                  <span className="bg-gradient-to-r from-sky-600 via-cyan-500 to-sky-500 dark:from-sky-300 dark:via-cyan-200 dark:to-sky-400 bg-clip-text text-transparent">
+                    12 livelli Scrivi Codice
+                  </span>
+                  , {totalDebugCount.toLocaleString('it-IT')} sfide debug e {totalPoolCount.toLocaleString('it-IT')} quiz.
+                </h1>
+
+                <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300 sm:text-[15px]">
+                  Prova subito qui sotto l’assaggio ospite gratuito:{' '}
+                  <strong className="font-semibold text-slate-900 dark:text-white">
+                    {guestFreeCount} quiz base, {GUEST_FREE_DRILL_LIMIT} esercizi «Scrivi Codice», 4 sfide «Trova il Bug!» e 2 preset Memoria
+                  </strong>
+                  . Accedendo gratis con Google sblocchi tutti i{' '}
+                  <strong className="font-semibold text-slate-900 dark:text-white">
+                    12 Livelli Scrivi Codice (tutte le {allFunctions.length.toLocaleString('it-IT')} API), {totalDebugCount.toLocaleString('it-IT')} Sfide Debug, il Calcolatore RAM/VRAM completo su 11 moduli
+                  </strong>
+                  , i {totalPoolCount.toLocaleString('it-IT')} quiz (5 angolazioni per API) e i {OFFICIAL_EXAMPLES.length} esempi ufficiali.
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={onOpenProgress}
+                    className="pbe-btn-primary inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold cursor-pointer"
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    <span>Accedi gratis con Google e sblocca tutta la Palestra</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="inline-grid grid-cols-3 divide-x divide-slate-200/85 dark:divide-slate-800/85 rounded-xl border border-slate-200/90 dark:border-slate-800/90 bg-white/90 dark:bg-[#080d17]/90 py-2.5 text-center font-mono tabular-nums">
+                <div className="px-4 sm:px-5">
+                  <div className="text-sm font-bold text-slate-900 dark:text-white">
+                    12 Livelli
+                  </div>
+                  <div className="font-sans text-[10px] text-slate-600 dark:text-slate-400">
+                    Scrivi {allFunctions.length.toLocaleString('it-IT')} API
+                  </div>
+                </div>
+                <div className="px-4 sm:px-5">
+                  <div className="text-sm font-bold text-amber-600 dark:text-amber-300">
+                    {totalDebugCount.toLocaleString('it-IT')}
+                  </div>
+                  <div className="font-sans text-[10px] text-slate-600 dark:text-slate-400">
+                    Sfide Debug
+                  </div>
+                </div>
+                <div className="px-4 sm:px-5">
+                  <div className="text-sm font-bold text-emerald-600 dark:text-emerald-300">
+                    {(allFunctions.length * 5).toLocaleString('it-IT')}+
+                  </div>
+                  <div className="font-sans text-[10px] text-slate-600 dark:text-slate-400">
+                    Varianti Quiz
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl lg:text-[34px] lg:leading-[1.15]">
-              Allenati su tutta la libreria: {totalPoolCount.toLocaleString('it-IT')} quiz tecnici, 3 giochi bonus e guide visive.
-            </h1>
-
-            <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300 sm:text-[15px]">
-              Puoi provare subito la{' '}
-              <strong className="font-semibold text-slate-900 dark:text-white">
-                Palestra Quiz di assaggio ({guestFreeCount} domande libere)
-              </strong>{' '}
-              qui sotto anche senza accedere. Quando accedi gratis con Google, ci aiuti a sapere
-              quanti sviluppatori consultano la documentazione e sblocchi tutti i{' '}
-              <strong className="font-semibold text-slate-900 dark:text-white">
-                {totalPoolCount.toLocaleString('it-IT')} quiz su tutte le 1.280 funzioni
-              </strong>
-              , il Glossario tecnico completo, i 3 giochi bonus, i 6 trucchi grafici e le 5 guide semplificate.
-            </p>
+            {/* Live interactive code-faithful Palestra visual stage */}
+            <div className="pbe-stage-frame overflow-hidden rounded-xl border border-slate-200/90 dark:border-slate-700/75 bg-[#050912]">
+              <LiveEngineShowcase initialScene="orbits-chain" compact />
+            </div>
           </div>
 
-          {/* 4 concrete free-gift pillars */}
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="pbe-card rounded-lg p-4 space-y-1.5">
+          {/* 4 concrete free-gift pillars — clean hairline-divided editorial strip */}
+          <div className="grid grid-cols-1 divide-y divide-slate-200/80 dark:divide-slate-800/80 border-t border-slate-200/80 dark:border-slate-800/80 pt-5 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+            <div className="py-3 sm:px-4 first:pl-0 last:pr-0 lg:py-0 space-y-1.5">
+              <div className="flex items-center gap-2 text-xs font-mono font-semibold text-sky-700 dark:text-sky-300">
+                <Terminal className="h-4 w-4" />
+                <span>12 Livelli · Scrivi Codice</span>
+              </div>
+              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                Test pratico a livelli su tutte le {allFunctions.length.toLocaleString('it-IT')} API: scrivi tu il nome e i parametri con verifica reale Python &amp; C ABI.
+              </p>
+            </div>
+
+            <div className="py-3 sm:px-4 lg:py-0 space-y-1.5">
+              <div className="flex items-center gap-2 text-xs font-mono font-semibold text-amber-700 dark:text-amber-300">
+                <Bug className="h-4 w-4" />
+                <span>{totalDebugCount.toLocaleString('it-IT')} Debug + 11 Moduli RAM</span>
+              </div>
+              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                {DEBUG_CHALLENGES.length} trappole C curate + {allFunctions.length.toLocaleString('it-IT')} sfide API reali e calcolatore *Reserve / *SetLimit su 11 moduli.
+              </p>
+            </div>
+
+            <div className="py-3 sm:px-4 lg:py-0 space-y-1.5">
               <div className="flex items-center gap-2 text-xs font-mono font-semibold text-violet-700 dark:text-violet-300">
                 <GraduationCap className="h-4 w-4" />
-                <span>{totalPoolCount.toLocaleString('it-IT')} Quiz Tecnici</span>
+                <span>{totalPoolCount.toLocaleString('it-IT')} Quiz · 5 Angoli/API</span>
               </div>
               <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                Domande impegnative su ogni singola funzione delle 1.280 API, su tutti i 12 moduli e sulle convenzioni C/DX12.
+                Domande su convenzioni di ritorno, corsie NORMAL/MAX, firma esatta, default e ruolo su tutti i 13 moduli.
               </p>
             </div>
 
-            <div className="pbe-card rounded-lg p-4 space-y-1.5">
-              <div className="flex items-center gap-2 text-xs font-mono font-semibold text-sky-700 dark:text-sky-300">
-                <Gamepad2 className="h-4 w-4" />
-                <span>3 Giochi Bonus</span>
-              </div>
-              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                Breakout Neon, Orbit Survivor e Platformer con Torcia &amp; Coyote Time, completi e pronti da eseguire.
-              </p>
-            </div>
-
-            <div className="pbe-card rounded-lg p-4 space-y-1.5">
-              <div className="flex items-center gap-2 text-xs font-mono font-semibold text-amber-700 dark:text-amber-300">
-                <Wand2 className="h-4 w-4" />
-                <span>6 Trucchi Grafici &amp; Feel</span>
-              </div>
-              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                Hit-stop, palette neon senza disegnatore, parallasse in 3 righe, pulsanti UI con hover C e pixel-art nitida.
-              </p>
-            </div>
-
-            <div className="pbe-card rounded-lg p-4 space-y-1.5">
+            <div className="py-3 sm:px-4 last:pr-0 lg:py-0 space-y-1.5">
               <div className="flex items-center gap-2 text-xs font-mono font-semibold text-emerald-700 dark:text-emerald-300">
-                <Lightbulb className="h-4 w-4" />
-                <span>5 Guide + Glossario Completo</span>
+                <Gamepad2 className="h-4 w-4" />
+                <span>{OFFICIAL_EXAMPLES.length} Esempi + 3 Giochi + Glossario</span>
               </div>
               <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                Diagrammi visivi chiari, tutti i {getGlossaryCounts().total} termini del Glossario tecnico, {MAX_BOOKMARKED_APIS} preferiti e appunti cloud.
+                Script ufficiali commentati, 3 giochi bonus, 5 guide visive, {getGlossaryCounts().total} termini tecnici e {MAX_BOOKMARKED_APIS} preferiti cloud.
               </p>
             </div>
           </div>
+        </section>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <button
-              type="button"
-              onClick={onOpenProgress}
-              className="inline-flex items-center gap-2 rounded-lg bg-sky-500 px-5 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-sky-400 cursor-pointer"
-            >
-              <Sparkles className="h-4 w-4" />
-              <span>Accedi gratis con Google e sblocca tutta la Palestra</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
-            <span className="text-xs text-slate-600 dark:text-slate-400">
-              Apre il pannello Account con tutte le garanzie di privacy e sicurezza Firebase.
-            </span>
-          </div>
+        {/* 100% Free Interactive Learning Studio: Starter Generator, Flashcards & API Comparator */}
+        <section className="border-b border-slate-200/90 dark:border-slate-800/80 pb-10">
+          <LearningStudioSection
+            allFunctions={allFunctions}
+            onOpenFunctionByName={onOpenFunctionByName}
+          />
         </section>
 
         {/* Live Playable Guest Demo Quiz Arena */}
@@ -381,13 +471,13 @@ export function AccountPerksView({
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <div className="font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                PROVALA SUBITO SENZA ACCESSO · MODALITÀ OSPITE
+                Modalità ospite · Provala subito senza accesso
               </div>
               <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
                 Palestra Quiz — Assaggio Gratuito ({guestFreeCount} domande base su {totalPoolCount.toLocaleString('it-IT')})
               </h2>
               <p className="text-sm text-slate-600 dark:text-slate-400">
-                Ogni risposta viene rimescolata a ogni serie. Accedi con Google per sbloccare i filtri per tutti i 12 moduli, la ricerca su tutte le 1.280 funzioni e le serie da 10 o 20 domande.
+                Ogni risposta viene rimescolata a ogni serie. Accedi con Google per sbloccare i filtri per tutti i 13 moduli, la ricerca su tutte le {allFunctions.length.toLocaleString('it-IT')} funzioni e le serie da 10 o 20 domande.
               </p>
             </div>
             <button
@@ -413,7 +503,7 @@ export function AccountPerksView({
                   {correctCount} / {deck.length} corrette ({guestSessionPct}%)
                 </h3>
                 <p className="text-sm text-slate-600 dark:text-slate-400">
-                  Accedi gratis con Google per salvare il tuo record nel cloud e allenarti su tutte le 1.280 funzioni e tutti i 12 moduli!
+                  Accedi gratis con Google per salvare il tuo record nel cloud e allenarti su tutte le {allFunctions.length.toLocaleString('it-IT')} funzioni e tutti i 13 moduli!
                 </p>
               </div>
               <div className="flex flex-wrap items-center justify-center gap-3">
@@ -529,6 +619,32 @@ export function AccountPerksView({
           ) : null}
         </section>
 
+        {/* Guest Playable 12-Level Coding Drill (5 free Level 01 exercises + lock on L02..L12) */}
+        <div className="border-t border-slate-200/90 dark:border-slate-800/80 pt-8">
+          <PalestraCodeDrill
+            allFunctions={allFunctions}
+            isCloudSignedIn={false}
+            onOpenProgress={onOpenProgress}
+            onOpenFunctionByName={onOpenFunctionByName}
+          />
+        </div>
+
+        {/* Guest Playable Debug Challenges (4 free) + 11-Module Memory Calculator Preview (2 presets) */}
+        <div className="border-t border-slate-200/90 dark:border-slate-800/80 pt-8">
+          <PalestraDebugMemoryLab
+            allFunctions={allFunctions}
+            isCloudSignedIn={false}
+            onOpenProgress={onOpenProgress}
+            onOpenFunctionByName={onOpenFunctionByName}
+          />
+        </div>
+
+        {/* Preview of the 15 Official Annotated Examples */}
+        <OfficialExamplesGuestPreview
+          highlightedExampleId={initialExampleId}
+          onOpenProgress={onOpenProgress}
+        />
+
         {/* Visual Preview of the 3 Bonus Games */}
         <section className="space-y-4">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
@@ -553,30 +669,34 @@ export function AccountPerksView({
                 className="pbe-card overflow-hidden rounded-xl flex flex-col justify-between"
               >
                 <div>
-                  <div className="relative aspect-video w-full overflow-hidden bg-slate-900">
+                  <div className="relative aspect-video w-full overflow-hidden border-b border-slate-200/80 dark:border-slate-800/80 bg-[#050912]">
                     <img
                       src={PLUS_GAME_ARTWORK[game.id]}
-                      alt={`Anteprima gioco bonus ${game.title}`}
-                      referrerPolicy="no-referrer"
+                      alt={`Screenshot reale DirectX 12 del gioco bonus ${game.title}`}
                       className="h-full w-full object-cover"
                     />
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/50 to-transparent px-4 pb-3 pt-8">
-                      <div className="font-mono text-[11px] font-medium text-sky-300">
-                        {game.genre} · {game.difficulty} · {game.estimatedTime}
-                      </div>
-                      <h3 className="text-base font-bold text-white">{game.title}</h3>
+                    <span className="absolute right-2 bottom-2 rounded bg-[#050912]/80 px-1.5 py-0.5 font-mono text-[10px] font-medium text-sky-200 backdrop-blur-xs">
+                      Screenshot reale DX12
+                    </span>
+                  </div>
+                  <div className="border-b border-slate-200/85 dark:border-slate-800/80 px-4 py-3 space-y-1">
+                    <div className="font-mono text-[11px] font-medium text-sky-700 dark:text-sky-300">
+                      {game.genre} · {game.difficulty} · {game.estimatedTime}
                     </div>
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                      {game.title}
+                    </h3>
                   </div>
 
                   <div className="p-4 space-y-3">
                     <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                      {game.summary}
+                      <InlineMarkdown text={game.summary} />
                     </p>
                     <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
                       {game.whatYouLearn.slice(0, 3).map((item, idx) => (
                         <li key={idx} className="flex items-start gap-2">
                           <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                          <span>{item}</span>
+                          <span><InlineMarkdown text={item} /></span>
                         </li>
                       ))}
                     </ul>
@@ -667,7 +787,7 @@ export function AccountPerksView({
   return (
     <div className="mx-auto max-w-[1320px] space-y-7 px-4 py-7 sm:px-6 lg:py-9">
       {/* Header + Stats Strip */}
-      <header className="space-y-5 border-b border-slate-200/90 dark:border-slate-800/80 pb-6">
+      <header className="pbe-hero-surface rounded-2xl border border-slate-200/90 dark:border-slate-800/90 p-6 sm:p-7 space-y-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-x-2 text-xs font-mono">
@@ -675,17 +795,17 @@ export function AccountPerksView({
                 <Heart className="h-3.5 w-3.5" />
                 <span>Palestra completa sbloccata</span>
               </span>
-              <span className="text-slate-400 dark:text-slate-600">·</span>
+              <span className="text-slate-300 dark:text-slate-700">·</span>
               <span className="text-slate-600 dark:text-slate-400">
                 Grazie, {cloudUser?.displayName || cloudUser?.email || 'Sviluppatore'}!
               </span>
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-              Palestra Quiz, Giochi Bonus &amp; Guide Semplificate
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+              Palestra Completa: 12 Livelli Scrivi Codice, {totalDebugCount.toLocaleString('it-IT')} Debug, Quiz &amp; Memoria
             </h1>
           </div>
 
-          <div className="grid grid-cols-3 divide-x divide-slate-200 dark:divide-slate-800 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b111d] py-2.5 text-center font-mono tabular-nums">
+          <div className="grid grid-cols-3 divide-x divide-slate-200/85 dark:divide-slate-800/85 rounded-xl border border-slate-200/90 dark:border-slate-800/90 bg-white/90 dark:bg-[#080d17]/90 py-2.5 text-center font-mono tabular-nums">
             <div className="px-4">
               <div className="text-base font-bold text-sky-600 dark:text-sky-400">
                 {perks.quizBestScore}%
@@ -713,20 +833,35 @@ export function AccountPerksView({
           </div>
         </div>
 
-        {/* 5 Clean Segmented Tabs (Palestra Quiz first!) */}
+        {/* Segmented Tabs (Quiz, 12-Level Coding Drill, Debug & Memory, Examples, Games, Tricks, Guides, Workspace) */}
         <div
-          className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b111d] p-1"
+          className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200/90 dark:border-slate-800/90 bg-white/90 dark:bg-[#080d17]/90 p-1"
           role="tablist"
           aria-label="Sezioni Palestra PyBitEngine"
         >
           <button
             type="button"
             role="tab"
+            aria-selected={activeTab === 'studio'}
+            onClick={() => setActiveTab('studio')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-all cursor-pointer ${
+              activeTab === 'studio'
+                ? 'pbe-btn-primary font-semibold'
+                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-950 dark:hover:text-white'
+            }`}
+          >
+            <Wrench className="h-3.5 w-3.5" />
+            <span>Starter, Flashcard &amp; Confronta API</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
             aria-selected={activeTab === 'quiz'}
             onClick={() => setActiveTab('quiz')}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-medium transition-colors cursor-pointer tabular-nums ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-all cursor-pointer tabular-nums ${
               activeTab === 'quiz'
-                ? 'bg-sky-500 text-slate-950 font-semibold'
+                ? 'pbe-btn-primary font-semibold'
                 : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-950 dark:hover:text-white'
             }`}
           >
@@ -737,11 +872,56 @@ export function AccountPerksView({
           <button
             type="button"
             role="tab"
+            aria-selected={activeTab === 'drill'}
+            onClick={() => setActiveTab('drill')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-all cursor-pointer tabular-nums ${
+              activeTab === 'drill'
+                ? 'pbe-btn-primary font-semibold'
+                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-950 dark:hover:text-white'
+            }`}
+          >
+            <Terminal className="h-3.5 w-3.5" />
+            <span>Scrivi Codice · 12 Livelli ({allFunctions.length.toLocaleString('it-IT')})</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'debug'}
+            onClick={() => setActiveTab('debug')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-all cursor-pointer tabular-nums ${
+              activeTab === 'debug'
+                ? 'pbe-btn-primary font-semibold'
+                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-950 dark:hover:text-white'
+            }`}
+          >
+            <Bug className="h-3.5 w-3.5" />
+            <span>Debug ({totalDebugCount.toLocaleString('it-IT')}) &amp; Memoria (11)</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'examples'}
+            onClick={() => setActiveTab('examples')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-all cursor-pointer tabular-nums ${
+              activeTab === 'examples'
+                ? 'pbe-btn-primary font-semibold'
+                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-950 dark:hover:text-white'
+            }`}
+          >
+            <FileCode2 className="h-3.5 w-3.5" />
+            <span>{OFFICIAL_EXAMPLES.length} Esempi Ufficiali</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
             aria-selected={activeTab === 'games'}
             onClick={() => setActiveTab('games')}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-all cursor-pointer ${
               activeTab === 'games'
-                ? 'bg-sky-500 text-slate-950 font-semibold'
+                ? 'pbe-btn-primary font-semibold'
                 : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-950 dark:hover:text-white'
             }`}
           >
@@ -754,9 +934,9 @@ export function AccountPerksView({
             role="tab"
             aria-selected={activeTab === 'tricks'}
             onClick={() => setActiveTab('tricks')}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-all cursor-pointer ${
               activeTab === 'tricks'
-                ? 'bg-sky-500 text-slate-950 font-semibold'
+                ? 'pbe-btn-primary font-semibold'
                 : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-950 dark:hover:text-white'
             }`}
           >
@@ -769,9 +949,9 @@ export function AccountPerksView({
             role="tab"
             aria-selected={activeTab === 'simplified'}
             onClick={() => setActiveTab('simplified')}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-all cursor-pointer ${
               activeTab === 'simplified'
-                ? 'bg-sky-500 text-slate-950 font-semibold'
+                ? 'pbe-btn-primary font-semibold'
                 : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-950 dark:hover:text-white'
             }`}
           >
@@ -784,9 +964,9 @@ export function AccountPerksView({
             role="tab"
             aria-selected={activeTab === 'workspace'}
             onClick={() => setActiveTab('workspace')}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-medium transition-colors cursor-pointer tabular-nums ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-all cursor-pointer tabular-nums ${
               activeTab === 'workspace'
-                ? 'bg-sky-500 text-slate-950 font-semibold'
+                ? 'pbe-btn-primary font-semibold'
                 : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-950 dark:hover:text-white'
             }`}
           >
@@ -797,11 +977,57 @@ export function AccountPerksView({
       </header>
 
       {/* =====================================================================
-          TAB 1: 3 GIOCHI BONUS PLUS
+          TAB 00: STRUMENTI STUDIO (STARTER .PY, FLASHCARD, CONFRONTA API)
+         ===================================================================== */}
+      {activeTab === 'studio' && (
+        <LearningStudioSection
+          allFunctions={allFunctions}
+          onOpenFunctionByName={onOpenFunctionByName}
+        />
+      )}
+
+      {/* =====================================================================
+          TAB 0A: 12 LIVELLI SCRIVI CODICE (TUTTE LE API)
+         ===================================================================== */}
+      {activeTab === 'drill' && (
+        <PalestraCodeDrill
+          allFunctions={allFunctions}
+          isCloudSignedIn={true}
+          onOpenProgress={onOpenProgress}
+          onOpenFunctionByName={onOpenFunctionByName}
+          onRecordQuizSession={onRecordQuizSession}
+        />
+      )}
+
+      {/* =====================================================================
+          TAB 0B: SFIDE DEBUG ("TROVA IL BUG!") & CALCOLATORE 11 MODULI
+         ===================================================================== */}
+      {activeTab === 'debug' && (
+        <PalestraDebugMemoryLab
+          allFunctions={allFunctions}
+          isCloudSignedIn={true}
+          onOpenProgress={onOpenProgress}
+          onOpenFunctionByName={onOpenFunctionByName}
+        />
+      )}
+
+      {/* =====================================================================
+          TAB 0: 15 ESEMPI UFFICIALI SPIEGATI RIGA PER RIGA
+         ===================================================================== */}
+      {activeTab === 'examples' && (
+        <OfficialExamplesUnlockedLab
+          initialExampleId={initialExampleId}
+          onOpenFunctionByName={onOpenFunctionByName}
+          onGoToLesson={onGoToLesson}
+        />
+      )}
+
+      {/* =====================================================================
+          TAB 1: 3 GIOCHI BONUS
          ===================================================================== */}
       {activeTab === 'games' && (
         <section className="space-y-6">
-          {/* 3 Visual Game Selector Cards */}
+          {/* 3 Game Selector Cards */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {PLUS_BONUS_GAMES.map((game) => {
               const selected = game.id === activeGame.id;
@@ -816,21 +1042,25 @@ export function AccountPerksView({
                       : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b111d] hover:border-slate-300 dark:hover:border-slate-700'
                   }`}
                 >
-                  <div className="relative aspect-video w-full overflow-hidden bg-slate-900">
+                  <div className="relative aspect-video w-full overflow-hidden border-b border-slate-200/80 dark:border-slate-800/80 bg-[#050912]">
                     <img
                       src={PLUS_GAME_ARTWORK[game.id]}
-                      alt={`Anteprima ${game.title}`}
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      alt={`Screenshot reale DirectX 12 del gioco bonus ${game.title}`}
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                     />
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-transparent px-4 pb-3 pt-8">
-                      <div className="font-mono text-[11px] text-sky-300">
-                        {game.genre} · {game.difficulty}
-                      </div>
-                      <div className="text-base font-bold text-white">{game.title}</div>
+                    <span className="absolute right-2 bottom-2 rounded bg-[#050912]/80 px-1.5 py-0.5 font-mono text-[10px] font-medium text-sky-200 backdrop-blur-xs">
+                      Screenshot reale DX12
+                    </span>
+                  </div>
+                  <div className="px-4 pt-3 pb-2 space-y-1">
+                    <div className="font-mono text-[11px] text-sky-700 dark:text-sky-300">
+                      {game.genre} · {game.difficulty}
+                    </div>
+                    <div className="text-base font-bold text-slate-900 dark:text-white">
+                      {game.title}
                     </div>
                   </div>
-                  <div className="flex items-center justify-between px-4 py-2.5 text-xs">
+                  <div className="flex items-center justify-between border-t border-slate-200/80 dark:border-slate-800/80 px-4 py-2.5 text-xs">
                     <span className="truncate text-slate-600 dark:text-slate-400">
                       {game.subtitle}
                     </span>
@@ -864,13 +1094,29 @@ export function AccountPerksView({
                   {activeGame.title} — {activeGame.subtitle}
                 </h2>
                 <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                  {activeGame.summary}
+                  <InlineMarkdown text={activeGame.summary} />
                 </p>
               </div>
               <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-md border border-emerald-300 dark:border-emerald-500/35 bg-emerald-50 dark:bg-emerald-500/12 px-3 py-1.5 font-mono text-xs font-medium text-emerald-800 dark:text-emerald-200">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 <span>{activeGame.fileName}</span>
               </span>
+            </div>
+
+            <div className="rounded-xl border border-slate-200/90 dark:border-slate-800/80 bg-[#080d17] p-3 sm:p-4">
+              <div className="relative mx-auto max-w-4xl overflow-hidden rounded-lg border border-slate-700/70 bg-[#050912]">
+                <img
+                  src={PLUS_GAME_ARTWORK[activeGame.id]}
+                  alt={`Screenshot reale DirectX 12 del gioco bonus ${activeGame.title}`}
+                  className="block aspect-video w-full object-contain"
+                />
+                <span className="pointer-events-none absolute right-2.5 bottom-2.5 rounded bg-[#050912]/85 px-2 py-0.5 font-mono text-[10.5px] font-medium text-sky-200 backdrop-blur-xs">
+                  Screenshot reale PyBitEngine · DX12
+                </span>
+              </div>
+              <div className="mt-2 text-center font-mono text-[11px] text-slate-400">
+                Screenshot reale 1280×720 eseguito con PyBitEngine DirectX 12 ({activeGame.fileName})
+              </div>
             </div>
 
             {/* What you learn + 4 Architecture steps */}
@@ -884,7 +1130,7 @@ export function AccountPerksView({
                     {activeGame.whatYouLearn.map((item, idx) => (
                       <li key={idx} className="flex items-start gap-2">
                         <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                        <span>{item}</span>
+                        <span><InlineMarkdown text={item} /></span>
                       </li>
                     ))}
                   </ul>
@@ -924,10 +1170,10 @@ export function AccountPerksView({
                         {st.title}
                       </div>
                       <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                        {st.summary}
+                        <InlineMarkdown text={st.summary} />
                       </p>
                       <p className="rounded bg-sky-50 dark:bg-sky-500/10 px-2.5 py-1.5 text-[11px] leading-relaxed text-sky-800 dark:text-sky-200">
-                        <strong>Trucco:</strong> {st.tip}
+                        <strong>Trucco:</strong> <InlineMarkdown text={st.tip} />
                       </p>
                     </div>
                   ))}
@@ -1009,7 +1255,7 @@ export function AccountPerksView({
                         Perché funziona così bene
                       </h3>
                       <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300 sm:text-sm">
-                        {trick.whyItWorks}
+                        <InlineMarkdown text={trick.whyItWorks} />
                       </p>
                     </div>
 
@@ -1021,7 +1267,7 @@ export function AccountPerksView({
                         {trick.checklist.map((item, idx) => (
                           <li key={idx} className="flex items-start gap-2">
                             <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                            <span>{item}</span>
+                            <span><InlineMarkdown text={item} /></span>
                           </li>
                         ))}
                       </ul>
@@ -1102,7 +1348,7 @@ export function AccountPerksView({
                 {activeSimplifiedGuide.title}
               </h2>
               <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                {activeSimplifiedGuide.summary}
+                <InlineMarkdown text={activeSimplifiedGuide.summary} />
               </p>
             </div>
 
@@ -1116,7 +1362,7 @@ export function AccountPerksView({
                 <span>In parole semplici</span>
               </div>
               <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-200 sm:text-sm">
-                {activeSimplifiedGuide.plainAnalogy}
+                <InlineMarkdown text={activeSimplifiedGuide.plainAnalogy} />
               </p>
             </div>
 
@@ -1137,10 +1383,10 @@ export function AccountPerksView({
                         {row.label}
                       </td>
                       <td className="px-3.5 py-2.5 text-slate-700 dark:text-slate-300 leading-relaxed">
-                        {row.meaning}
+                        <InlineMarkdown text={row.meaning} />
                       </td>
                       <td className="px-3.5 py-2.5 text-slate-600 dark:text-slate-400 leading-relaxed">
-                        {row.whenToUse}
+                        <InlineMarkdown text={row.whenToUse} />
                       </td>
                     </tr>
                   ))}
@@ -1155,7 +1401,7 @@ export function AccountPerksView({
                 <span>Errore classico da evitare</span>
               </div>
               <p className="text-xs leading-relaxed text-amber-950/90 dark:text-amber-100/90">
-                {activeSimplifiedGuide.commonMistake}
+                <InlineMarkdown text={activeSimplifiedGuide.commonMistake} />
               </p>
             </div>
 
@@ -1217,30 +1463,34 @@ export function AccountPerksView({
                     <button
                       key={len}
                       type="button"
-                      onClick={() => restartQuiz(quizCategory, quizModule, len)}
+                      onClick={() => restartQuiz(quizCategory, quizModule, len, quizLane)}
                       className={`rounded px-2 py-1 font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
                         quizLength === len
                           ? 'bg-sky-500 text-slate-950'
                           : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
-                      {len}
+                      {len >= 9999 ? 'Tutti' : len}
                     </button>
                   ))}
                 </div>
 
                 <button
                   type="button"
-                  onClick={() => restartQuiz(quizCategory, quizModule, quizLength)}
+                  onClick={() => restartQuiz(quizCategory, quizModule, quizLength, quizLane)}
                   className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b111d] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 hover:border-sky-400/60 hover:text-slate-950 dark:hover:text-white cursor-pointer"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
-                  <span>Nuova serie da {quizLength}</span>
+                  <span>
+                    {quizLength >= 9999
+                      ? `Nuova maratona (${deck.length})`
+                      : `Nuova serie da ${quizLength}`}
+                  </span>
                 </button>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
                 <input
@@ -1253,7 +1503,7 @@ export function AccountPerksView({
                     setCorrectCount(0);
                     setSessionFinished(false);
                   }}
-                  placeholder="Allenati su una funzione specifica (es. FDx12SetBloom, FRect...)"
+                  placeholder="Allenati su una funzione (es. FDx12SetBloom, FRect...)"
                   aria-label="Cerca una funzione specifica nei quiz"
                   className="w-full rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080d17] py-2 pl-8 pr-3 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-500 outline-none focus:border-sky-500"
                 />
@@ -1261,13 +1511,30 @@ export function AccountPerksView({
 
               <select
                 value={quizModule}
-                onChange={(e) => restartQuiz(quizCategory, e.target.value, quizLength)}
+                onChange={(e) => restartQuiz(quizCategory, e.target.value, quizLength, quizLane)}
                 aria-label="Filtra quiz per modulo"
                 className="rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080d17] px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-sky-500"
               >
                 {MODULE_OPTIONS.map((mod) => (
                   <option key={mod} value={mod}>
-                    {mod === 'all' ? 'Tutti i 12 moduli (1.337 quiz)' : `Modulo: ${mod}`}
+                    {mod === 'all'
+                      ? `Tutti i 13 moduli (${totalPoolCount.toLocaleString('it-IT')} quiz)`
+                      : `Modulo: ${mod}`}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={quizLane}
+                onChange={(e) =>
+                  restartQuiz(quizCategory, quizModule, quizLength, e.target.value as 'all' | PbeLane)
+                }
+                aria-label="Filtra quiz per corsia ABI"
+                className="rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080d17] px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-sky-500"
+              >
+                {LANE_OPTIONS.map((ln) => (
+                  <option key={ln.id} value={ln.id}>
+                    {ln.label}
                   </option>
                 ))}
               </select>
@@ -1283,7 +1550,7 @@ export function AccountPerksView({
                 type="button"
                 onClick={() => {
                   setQuizSearch('');
-                  restartQuiz('all', 'all', quizLength);
+                  restartQuiz('all', 'all', quizLength, 'all');
                 }}
                 className="rounded-md bg-sky-500 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400 cursor-pointer"
               >
@@ -1517,7 +1784,7 @@ export function AccountPerksView({
                       </div>
                       {fn && (
                         <p className="line-clamp-2 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
-                          {fn.description}
+                          <InlineMarkdown text={fn.description} />
                         </p>
                       )}
                     </div>

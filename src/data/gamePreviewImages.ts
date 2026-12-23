@@ -1,6 +1,6 @@
-import gameEasyStarsImg from '../assets/images/game_easy_stars_2d_1797603467105.jpg';
-import gameMediumLabyrinthImg from '../assets/images/game_medium_labyrinth_2d_1797603468887.jpg';
-import gameHardShadowsImg from '../assets/images/game_hard_shadows_25d_1797603468453.jpg';
+import gameEasyStarsImg from '../assets/images/game_easy_stars_real.png';
+import gameMediumLabyrinthImg from '../assets/images/game_medium_labyrinth_real.png';
+import gameHardShadowsImg from '../assets/images/game_hard_shadows_real.png';
 import { GameProjectId } from './gameProjectsData';
 
 export const GAME_PREVIEW_IMAGES: Record<
@@ -9,14 +9,14 @@ export const GAME_PREVIEW_IMAGES: Record<
 > = {
   'game-easy-stars': {
     src: gameEasyStarsImg,
-    alt: 'Anteprima Gioco 1 (Facile): Raccogli le Stelle 2D con giocatore azzurro, stelle dorate e inseguitore rosso',
+    alt: 'Screenshot reale DirectX 12 del Gioco 1 (Facile): Raccogli le Stelle 2D eseguito con PyBitEngine',
   },
   'game-medium-labyrinth': {
     src: gameMediumLabyrinthImg,
-    alt: 'Anteprima Gioco 2 (Medio): Fuga dal Labirinto Neon con muri, chiavi dorate e barriere laser rosse',
+    alt: 'Screenshot reale DirectX 12 del Gioco 2 (Medio): Fuga dal Labirinto Neon con laser attivi, drone e muri',
   },
   'game-hard-shadows': {
     src: gameHardShadowsImg,
-    alt: 'Anteprima Gioco 3 (Difficile): Guardiano delle Ombre 2.5D con pilastri estrusi, ombre morbide, scudo orbitante e acqua riflettente',
+    alt: 'Screenshot reale DirectX 12 del Gioco 3 (Difficile): Guardiano delle Ombre 2.5D con luce direzionale, ombre, riflesso planare e scudo orbitante',
   },
 };

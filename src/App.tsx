@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-import catalogRaw from './data/pbeCatalog.json';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { DimensionFilter, LaneFilter, PbeCatalog, PbeFunction } from './types/catalog';
 import { GuideChapterId } from './data/guidesData';
 import { GAME_PROJECTS, GameProjectId } from './data/gameProjectsData';
@@ -39,20 +38,15 @@ import {
   updateStudyNote,
 } from './utils/accountPerks';
 import {
+  CloudOfflineError,
   loadCloudProgress,
   saveCloudProgress,
   signInWithGoogle,
   signOutFromGoogle,
   subscribeAuthState,
 } from './services/progressCloud';
-import { AppView, TopBar } from './components/TopBar';
+import { AppView, PyBitEngineMark, TopBar } from './components/TopBar';
 import { HomeView } from './components/HomeView';
-import { RoadmapView } from './components/RoadmapView';
-import { ModuleExplorer } from './components/ModuleExplorer';
-import { GuidesView } from './components/GuidesView';
-import { TutorialView } from './components/TutorialView';
-import { AccountPerksView } from './components/AccountPerksView';
-import { LicenseView } from './components/LicenseView';
 import { SearchOverlay } from './components/SearchOverlay';
 import {
   CloudSyncState,
@@ -60,61 +54,78 @@ import {
   ProgressModal,
 } from './components/ProgressModal';
 
-const CATALOG = catalogRaw as PbeCatalog;
-const VALID_MODULE_IDS = new Set(CATALOG.modules.map((m) => m.id));
-const VALID_FUNCTION_IDS = new Set(CATALOG.functions.map((f) => f.id));
-const FUNCTION_BY_NAME = new Map<string, PbeFunction>(
-  CATALOG.functions.map((f) => [f.name, f])
+const RoadmapView = lazy(() =>
+  import('./components/RoadmapView').then((m) => ({ default: m.RoadmapView }))
+);
+const ModuleExplorer = lazy(() =>
+  import('./components/ModuleExplorer').then((m) => ({ default: m.ModuleExplorer }))
+);
+const GuidesView = lazy(() =>
+  import('./components/GuidesView').then((m) => ({ default: m.GuidesView }))
+);
+const TutorialView = lazy(() =>
+  import('./components/TutorialView').then((m) => ({ default: m.TutorialView }))
+);
+const AccountPerksView = lazy(() =>
+  import('./components/AccountPerksView').then((m) => ({ default: m.AccountPerksView }))
+);
+const LicenseView = lazy(() =>
+  import('./components/LicenseView').then((m) => ({ default: m.LicenseView }))
 );
 
-function readInitialRoute() {
-  if (typeof window === 'undefined') {
-    return { view: 'home' as AppView };
+let cachedCatalog: PbeCatalog | null = null;
+let catalogPromise: Promise<PbeCatalog> | null = null;
+
+function loadPbeCatalog(): Promise<PbeCatalog> {
+  if (cachedCatalog) return Promise.resolve(cachedCatalog);
+  if (!catalogPromise) {
+    catalogPromise = import('./data/pbeCatalog.json').then((mod) => {
+      cachedCatalog = (mod.default ?? mod) as PbeCatalog;
+      return cachedCatalog;
+    });
   }
-  return parseAppHash(
-    window.location.hash,
-    VALID_MODULE_IDS,
-    VALID_FUNCTION_IDS,
-    TUTORIAL_LESSONS.length
-  );
+  return catalogPromise;
 }
 
 export default function App() {
-  const initial = readInitialRoute();
+  const [catalog, setCatalog] = useState<PbeCatalog | null>(() => cachedCatalog);
+  const [catalogError, setCatalogError] = useState<boolean>(false);
+
+  const validModuleIds = useMemo(
+    () => new Set(catalog?.modules.map((m) => m.id) ?? []),
+    [catalog]
+  );
+  const validFunctionIds = useMemo(
+    () => new Set(catalog?.functions.map((f) => f.id) ?? []),
+    [catalog]
+  );
+  const functionByName = useMemo(
+    () => new Map<string, PbeFunction>(catalog?.functions.map((f) => [f.name, f]) ?? []),
+    [catalog]
+  );
 
   const [progression, setProgression] = useState<ProgressionState>(() => loadProgression());
-  const [activeView, setActiveView] = useState<AppView>(initial.view);
-  const [selectedModuleId, setSelectedModuleId] = useState<string>(
-    initial.moduleId ?? CATALOG.modules[0]?.id ?? 'PBE_WINDOW'
-  );
-  const [roadmapModuleId, setRoadmapModuleId] = useState<string | null>(
-    initial.roadmapModuleId ?? null
-  );
+  const [activeView, setActiveView] = useState<AppView>('home');
+  const [selectedModuleId, setSelectedModuleId] = useState<string>('PBE_WINDOW');
+  const [roadmapModuleId, setRoadmapModuleId] = useState<string | null>(null);
   const [returnOrigin, setReturnOrigin] = useState<
     | { kind: 'roadmap'; moduleId: string | null }
     | { kind: 'tutorial'; lessonIndex: number }
     | null
   >(null);
-  const [activeLane, setActiveLane] = useState<LaneFilter>(initial.lane ?? 'all');
-  const [activeDimension, setActiveDimension] = useState<DimensionFilter>(
-    initial.dimension ?? 'all'
-  );
-  const [selectedFunctionId, setSelectedFunctionId] = useState<string | null>(
-    initial.functionId ?? null
-  );
-  const [lessonIndex, setLessonIndex] = useState<number>(initial.lessonIndex ?? 0);
-  const [guideChapter, setGuideChapter] = useState<GuideChapterId>(
-    initial.guideChapter ?? 'games'
-  );
-  const [selectedGameId, setSelectedGameId] = useState<GameProjectId>(
-    initial.gameProjectId ?? GAME_PROJECTS[0].id
-  );
+  const [activeLane, setActiveLane] = useState<LaneFilter>('all');
+  const [activeDimension, setActiveDimension] = useState<DimensionFilter>('all');
+  const [selectedFunctionId, setSelectedFunctionId] = useState<string | null>(null);
+  const [lessonIndex, setLessonIndex] = useState<number>(0);
+  const [guideChapter, setGuideChapter] = useState<GuideChapterId>('games');
+  const [selectedGameId, setSelectedGameId] = useState<GameProjectId>(GAME_PROJECTS[0].id);
   const [selectedWorkflowId, setSelectedWorkflowId] = useState<string>(
-    initial.workflowId ??
-      GOAL_WORKFLOWS.find((w) => w.id === 'minimal-starter')?.id ??
-      GOAL_WORKFLOWS[0].id
+    GOAL_WORKFLOWS.find((w) => w.id === 'minimal-starter')?.id ?? GOAL_WORKFLOWS[0].id
   );
   const [glossaryPrefill, setGlossaryPrefill] = useState<string>('');
+  const [selectedOfficialExampleId, setSelectedOfficialExampleId] = useState<string | null>(null);
+
+  const [routeHydrated, setRouteHydrated] = useState<boolean>(false);
 
   const [searchOpen, setSearchOpen] = useState<boolean>(false);
   const [searchInitialQuery, setSearchInitialQuery] = useState<string>('');
@@ -206,6 +217,13 @@ export default function App() {
         try {
           const remoteRes = await loadCloudProgress(user.uid);
           if (!active) return;
+          if (remoteRes.offline) {
+            setSyncState('idle');
+            setSyncError(
+              'Connessione al cloud temporaneamente non disponibile: i progressi restano salvati nel browser e si sincronizzeranno appena torna la rete.'
+            );
+            return;
+          }
           cloudDocExistsRef.current = remoteRes.exists;
 
           const localNow = progressionRef.current;
@@ -246,6 +264,13 @@ export default function App() {
           setLastSyncedAt(new Date());
         } catch (err) {
           if (!active) return;
+          if (err instanceof CloudOfflineError) {
+            setSyncState('idle');
+            setSyncError(
+              'Connessione al cloud temporaneamente non disponibile: i progressi restano salvati nel browser e si sincronizzeranno appena torna la rete.'
+            );
+            return;
+          }
           const msg = err instanceof Error ? err.message : String(err);
           setSyncState('error');
           setSyncError(
@@ -291,6 +316,13 @@ export default function App() {
           setSyncState('saved');
           setLastSyncedAt(new Date());
         } catch (err) {
+          if (err instanceof CloudOfflineError) {
+            setSyncState('idle');
+            setSyncError(
+              'Connessione assente: salvataggio locale attivo. I progressi si sincronizzeranno appena torna la rete.'
+            );
+            return;
+          }
           const msg = err instanceof Error ? err.message : String(err);
           setSyncState('error');
           setSyncError(
@@ -305,8 +337,63 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [authReady, cloudUser, progression, accountPerks]);
 
-  // Sync URL hash whenever navigation state changes
+  // Automatically retry cloud sync when browser connectivity returns
   useEffect(() => {
+    if (!authReady || !cloudUser) return;
+    const handleOnline = () => {
+      if (cloudInitializedUidRef.current !== cloudUser.uid || syncState === 'error' || syncState === 'idle') {
+        void handleSyncNow();
+      }
+    };
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, [authReady, cloudUser, syncState]);
+
+  // Load the 1,420-function API catalog asynchronously so initial paint is instantaneous
+  useEffect(() => {
+    let active = true;
+    loadPbeCatalog()
+      .then((loaded) => {
+        if (!active) return;
+        setCatalog(loaded);
+      })
+      .catch(() => {
+        if (!active) return;
+        setCatalogError(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Hydrate initial URL hash once the catalog is ready
+  useEffect(() => {
+    if (!catalog || routeHydrated) return;
+    if (typeof window !== 'undefined' && window.location.hash) {
+      const parsed = parseAppHash(
+        window.location.hash,
+        validModuleIds,
+        validFunctionIds,
+        TUTORIAL_LESSONS.length
+      );
+      applyingFromHashRef.current = true;
+      setActiveView(parsed.view);
+      setSelectedModuleId(parsed.moduleId ?? catalog.modules[0]?.id ?? 'PBE_WINDOW');
+      setRoadmapModuleId(parsed.roadmapModuleId ?? null);
+      if (parsed.lane) setActiveLane(parsed.lane);
+      if (parsed.dimension) setActiveDimension(parsed.dimension);
+      setSelectedFunctionId(parsed.functionId ?? null);
+      if (parsed.guideChapter) setGuideChapter(parsed.guideChapter);
+      if (parsed.workflowId) setSelectedWorkflowId(parsed.workflowId);
+      if (parsed.gameProjectId) setSelectedGameId(parsed.gameProjectId);
+      if (typeof parsed.lessonIndex === 'number') setLessonIndex(parsed.lessonIndex);
+    }
+    setRouteHydrated(true);
+  }, [catalog, routeHydrated, validModuleIds, validFunctionIds]);
+
+  // Sync URL hash whenever navigation state changes (only after initial hash hydration)
+  useEffect(() => {
+    if (!routeHydrated) return;
     if (applyingFromHashRef.current) {
       applyingFromHashRef.current = false;
       return;
@@ -330,6 +417,7 @@ export default function App() {
       window.history.pushState(null, '', targetHash);
     }
   }, [
+    routeHydrated,
     activeView,
     selectedModuleId,
     roadmapModuleId,
@@ -344,11 +432,12 @@ export default function App() {
 
   // Listen to browser Back/Forward & direct hash edits
   useEffect(() => {
+    if (!catalog) return;
     const onHashChange = () => {
       const parsed = parseAppHash(
         window.location.hash,
-        VALID_MODULE_IDS,
-        VALID_FUNCTION_IDS,
+        validModuleIds,
+        validFunctionIds,
         TUTORIAL_LESSONS.length
       );
       applyingFromHashRef.current = true;
@@ -368,7 +457,7 @@ export default function App() {
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+  }, [catalog, validModuleIds, validFunctionIds]);
 
   // Global Ctrl+K / Cmd+K / '/' shortcut to open SearchOverlay
   useEffect(() => {
@@ -472,6 +561,13 @@ export default function App() {
     setSyncError(null);
     try {
       const remoteRes = await loadCloudProgress(cloudUser.uid);
+      if (remoteRes.offline) {
+        setSyncState('idle');
+        setSyncError(
+          'Connessione al cloud temporaneamente non disponibile: i progressi restano al sicuro nel browser.'
+        );
+        return;
+      }
       cloudDocExistsRef.current = remoteRes.exists;
       const merged =
         remoteRes.exists && remoteRes.state
@@ -490,6 +586,13 @@ export default function App() {
       setSyncState('saved');
       setLastSyncedAt(new Date());
     } catch (err) {
+      if (err instanceof CloudOfflineError) {
+        setSyncState('idle');
+        setSyncError(
+          'Connessione al cloud temporaneamente non disponibile: i progressi restano al sicuro nel browser.'
+        );
+        return;
+      }
       const msg = err instanceof Error ? err.message : String(err);
       setSyncState('error');
       setSyncError(
@@ -506,6 +609,17 @@ export default function App() {
       setSelectedFunctionId(null);
       setReturnOrigin(null);
     }
+    if (view !== 'perks') {
+      setSelectedOfficialExampleId(null);
+    }
+    scrollTop();
+  };
+
+  const handleOpenOfficialExample = (exampleId: string) => {
+    setSelectedOfficialExampleId(exampleId);
+    setSelectedFunctionId(null);
+    setReturnOrigin(null);
+    setActiveView('perks');
     scrollTop();
   };
 
@@ -582,7 +696,7 @@ export default function App() {
   };
 
   const handleOpenFunctionByName = (fnName: string, fromTutorialLesson?: number) => {
-    const target = FUNCTION_BY_NAME.get(fnName);
+    const target = functionByName.get(fnName);
     if (target) {
       handleSelectFunction(
         target,
@@ -613,7 +727,7 @@ export default function App() {
   const isCloudSignedIn = Boolean(cloudUser);
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#070b12] text-slate-900 dark:text-[#e6edf6]">
+    <div className="pbe-page-canvas min-h-screen flex flex-col text-slate-900 dark:text-[#e6edf6]">
       <TopBar
         activeView={activeView}
         unlockAll={progression.unlockAll}
@@ -631,11 +745,49 @@ export default function App() {
       />
 
       <div className="flex-1">
+        {!catalog ? (
+          <div className="mx-auto max-w-[1440px] px-4 py-14 sm:px-6">
+            {catalogError ? (
+              <div className="pbe-card rounded-xl p-6 space-y-3">
+                <h1 className="text-base font-bold text-slate-900 dark:text-white">
+                  Impossibile caricare il catalogo API
+                </h1>
+                <p className="text-sm text-slate-600 dark:text-slate-400">
+                  Controlla la connessione e ricarica la pagina per riprovare.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="rounded-lg bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400 cursor-pointer"
+                >
+                  Ricarica pagina
+                </button>
+              </div>
+            ) : (
+              <div className="pbe-card rounded-xl p-6 space-y-4 animate-pulse">
+                <div className="h-4 w-52 rounded bg-slate-200 dark:bg-slate-800" />
+                <div className="h-8 w-2/3 rounded bg-slate-200 dark:bg-slate-800" />
+                <div className="h-4 w-1/2 rounded bg-slate-200 dark:bg-slate-800" />
+              </div>
+            )}
+          </div>
+        ) : (
+        <Suspense
+          fallback={
+            <div className="mx-auto max-w-[1440px] px-4 py-16 sm:px-6">
+              <div className="pbe-card rounded-xl p-6 space-y-3 animate-pulse">
+                <div className="h-4 w-44 rounded bg-slate-200 dark:bg-slate-800" />
+                <div className="h-7 w-2/3 rounded bg-slate-200 dark:bg-slate-800" />
+                <div className="h-4 w-1/2 rounded bg-slate-200 dark:bg-slate-800" />
+              </div>
+            </div>
+          }
+        >
         {activeView === 'home' && (
           <HomeView
-            stats={CATALOG.stats}
-            modules={CATALOG.modules}
-            allFunctions={CATALOG.functions}
+            stats={catalog.stats}
+            modules={catalog.modules}
+            allFunctions={catalog.functions}
             progression={progression}
             isCloudSignedIn={isCloudSignedIn}
             onOpenRoadmap={handleOpenRoadmap}
@@ -650,8 +802,8 @@ export default function App() {
 
         {activeView === 'roadmap' && (
           <RoadmapView
-            modules={CATALOG.modules}
-            allFunctions={CATALOG.functions}
+            modules={catalog.modules}
+            allFunctions={catalog.functions}
             progression={progression}
             selectedModuleId={roadmapModuleId}
             onSelectRoadmapModule={(modId) => {
@@ -671,8 +823,8 @@ export default function App() {
 
         {activeView === 'modules' && (
           <ModuleExplorer
-            modules={CATALOG.modules}
-            allFunctions={CATALOG.functions}
+            modules={catalog.modules}
+            allFunctions={catalog.functions}
             progression={progression}
             isCloudSignedIn={isCloudSignedIn}
             bookmarkedApis={accountPerks.bookmarkedApis}
@@ -766,6 +918,7 @@ export default function App() {
             onOpenGlossary={() => handleOpenGuides('glossary')}
             onOpenGamesHub={() => handleOpenGuides('games')}
             onOpenGame={handleOpenGame}
+            onOpenOfficialExample={handleOpenOfficialExample}
             onOpenProgress={() => setProgressModalOpen(true)}
             onUnlockAll={handleEnableUnlockAll}
           />
@@ -777,7 +930,8 @@ export default function App() {
             cloudUser={cloudUser}
             progression={progression}
             perks={accountPerks}
-            allFunctions={CATALOG.functions}
+            allFunctions={catalog.functions}
+            initialExampleId={selectedOfficialExampleId}
             onOpenProgress={() => setProgressModalOpen(true)}
             onRecordQuizSession={handleRecordQuizSession}
             onToggleBookmark={handleToggleBookmark}
@@ -788,51 +942,59 @@ export default function App() {
         )}
 
         {activeView === 'license' && <LicenseView />}
+        </Suspense>
+        )}
       </div>
 
-      <footer className="border-t border-slate-200/90 dark:border-slate-800/80 bg-white dark:bg-[#090d14] py-6">
-        <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-3 px-4 text-xs text-slate-600 dark:text-slate-400 sm:flex-row sm:items-center sm:px-6">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">PyBitEngine</span>
-            <span className="text-slate-400 dark:text-slate-600">·</span>
-            <span className="tabular-nums">
-              {CATALOG.stats.totalModules} moduli · {CATALOG.stats.totalFunctions.toLocaleString('it-IT')} funzioni ·{' '}
+      <footer className="mt-8 border-t border-slate-200/85 dark:border-slate-800/80 bg-white/85 dark:bg-[#060a12]/90 backdrop-blur-md py-7">
+        <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-4 px-4 text-xs text-slate-600 dark:text-slate-400 sm:flex-row sm:items-center sm:px-6">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+            <span className="inline-flex items-center gap-2">
+              <PyBitEngineMark className="h-5 w-5" />
+              <span className="font-display text-sm font-bold tracking-tight text-slate-900 dark:text-white">
+                PyBitEngine
+              </span>
+            </span>
+            <span className="text-slate-300 dark:text-slate-700">·</span>
+            <span className="font-mono tabular-nums text-[11px] text-slate-600 dark:text-slate-400">
+              {catalog ? catalog.stats.totalModules : 13} moduli ·{' '}
+              {(catalog ? catalog.stats.totalFunctions : 1891).toLocaleString('it-IT')} funzioni ·{' '}
               {TUTORIAL_LESSONS.length} lezioni · {GAME_PROJECTS.length} giochi progressivi
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-medium">
             <button
               type="button"
               onClick={() => handleNavigate('tutorial')}
-              className="hover:text-slate-900 dark:hover:text-slate-200 transition-colors cursor-pointer"
+              className="hover:text-sky-700 dark:hover:text-sky-300 transition-colors cursor-pointer"
             >
               Tutorial
             </button>
             <button
               type="button"
               onClick={() => handleOpenGuides('games')}
-              className="hover:text-slate-900 dark:hover:text-slate-200 transition-colors cursor-pointer"
+              className="hover:text-sky-700 dark:hover:text-sky-300 transition-colors cursor-pointer"
             >
               3 Giochi Progressivi
             </button>
             <button
               type="button"
               onClick={() => handleOpenRoadmap(null)}
-              className="hover:text-slate-900 dark:hover:text-slate-200 transition-colors cursor-pointer"
+              className="hover:text-sky-700 dark:hover:text-sky-300 transition-colors cursor-pointer"
             >
               Percorso Passo-Passo
             </button>
             <button
               type="button"
               onClick={() => handleNavigate('modules')}
-              className="hover:text-slate-900 dark:hover:text-slate-200 transition-colors cursor-pointer"
+              className="hover:text-sky-700 dark:hover:text-sky-300 transition-colors cursor-pointer"
             >
               Moduli &amp; API
             </button>
             <button
               type="button"
               onClick={() => handleNavigate('license')}
-              className="hover:text-slate-900 dark:hover:text-slate-200 transition-colors cursor-pointer"
+              className="hover:text-sky-700 dark:hover:text-sky-300 transition-colors cursor-pointer"
             >
               Licenza MPL-2.0
             </button>
@@ -840,17 +1002,19 @@ export default function App() {
         </div>
       </footer>
 
-      <SearchOverlay
-        open={searchOpen}
-        initialQuery={searchInitialQuery}
-        modules={CATALOG.modules}
-        functions={CATALOG.functions}
-        progression={progression}
-        onClose={() => setSearchOpen(false)}
-        onSelectFunction={(fn) => handleSelectFunction(fn)}
-        onSelectWorkflow={handleSelectWorkflow}
-        onSelectGlossaryTerm={handleSelectGlossaryTerm}
-      />
+      {catalog && (
+        <SearchOverlay
+          open={searchOpen}
+          initialQuery={searchInitialQuery}
+          modules={catalog.modules}
+          functions={catalog.functions}
+          progression={progression}
+          onClose={() => setSearchOpen(false)}
+          onSelectFunction={(fn) => handleSelectFunction(fn)}
+          onSelectWorkflow={handleSelectWorkflow}
+          onSelectGlossaryTerm={handleSelectGlossaryTerm}
+        />
+      )}
 
       <ProgressModal
         open={progressModalOpen}

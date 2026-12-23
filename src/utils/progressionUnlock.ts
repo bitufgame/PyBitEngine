@@ -470,7 +470,7 @@ export function getNextRecommendedAction(state: ProgressionState): NextRecommend
   }
   return {
     kind: 'complete',
-    label: 'Percorso completato al 100% — Esplora liberamente tutte le 1.280 API',
+    label: 'Percorso completato al 100% — Esplora liberamente tutte le 1.891 API',
     shortLabel: 'Tutto sbloccato (100%)',
   };
 }
@@ -595,6 +595,7 @@ export function getRoadmapStageLockStatus(
 
 export const GUIDE_CHAPTER_REQUIRED_LESSON: Record<GuideChapterId, number | null> = {
   glossary: null, // Always unlocked as a beginner dictionary
+  lab: null, // Always unlocked interactive 2.5D/Lights/Camera Lab & Error Doctor (no Google login required)
   games: null, // Hub always visible; each of the 3 games enforces its own strict lock
   workflows: 1, // Unlocks once Lesson 01 is done (individual workflows also lock by level!)
   proportions: 10, // Multi-PC Proportions & Adaptive HUD (Lesson 10)

@@ -13,8 +13,8 @@ const catalogFunctionNames = new Set(catalog.functions.map((f) => f.name));
 const workflowIds = new Set(GOAL_WORKFLOWS.map((w) => w.id));
 
 describe('Goal Workflows & Universal Function Dependency Chains', () => {
-  it('defines 15 complete cross-module workflows whose referenced step APIs all exist in pbeCatalog.json', () => {
-    assert.equal(GOAL_WORKFLOWS.length, 15);
+  it('defines 20 complete cross-module workflows whose referenced step APIs all exist in pbeCatalog.json', () => {
+    assert.equal(GOAL_WORKFLOWS.length, 20);
 
     for (const wf of GOAL_WORKFLOWS) {
       assert.ok(wf.steps.length >= 3, `${wf.id} must have at least 3 ordered steps`);
@@ -45,8 +45,8 @@ describe('Goal Workflows & Universal Function Dependency Chains', () => {
     assert.equal(searchWorkflows('finestra trasparente overlay')[0]?.id, 'desktop-overlay');
   });
 
-  it('generates valid, catalog-verified dependency chains for ALL 1,280 PyBitEngine functions', () => {
-    assert.equal(catalog.functions.length, 1280);
+  it('generates valid, catalog-verified dependency chains for ALL 1,891 PyBitEngine functions', () => {
+    assert.equal(catalog.functions.length, 1891);
 
     for (const fn of catalog.functions) {
       const chain = getFunctionDependencyChain(fn);
@@ -87,5 +87,19 @@ describe('Goal Workflows & Universal Function Dependency Chains', () => {
     assert.ok(afterNames.includes('FTextSpace'));
     assert.ok(afterNames.includes('FDx12Loop'));
     assert.equal(chain.relatedWorkflowIds[0], 'text-lighting');
+  });
+
+  it('provides tailored dependency chains for new Cursor and Widget Mouse APIs', () => {
+    const setCur = catalog.functions.find((f) => f.name === 'FWindowSetCursor')!;
+    const curChain = getFunctionDependencyChain(setCur);
+    assert.ok(curChain.beforeApis.some((r) => r.name === 'FWindow'));
+    assert.ok(curChain.afterApis.some((r) => r.name === 'FWindowResetCursor'));
+    assert.ok(curChain.whyNeeded.includes('PBE_CURSOR_ARROW'));
+
+    const rectEnter = catalog.functions.find((f) => f.name === 'FNewRectMouseEnterEvent')!;
+    const enterChain = getFunctionDependencyChain(rectEnter);
+    assert.ok(enterChain.beforeApis.some((r) => r.name === 'FRect'));
+    assert.ok(enterChain.afterApis.some((r) => r.name === 'FWindowSetCursor'));
+    assert.ok(enterChain.afterApis.some((r) => r.name === 'FEventWidgetIsHovered'));
   });
 });

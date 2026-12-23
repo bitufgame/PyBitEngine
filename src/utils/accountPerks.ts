@@ -1,6 +1,6 @@
 import { LESSON_QUIZZES } from '../data/lessonQuizzes';
 import { ArenaQuizQuestion, BONUS_PRO_QUIZZES } from '../data/bonusQuizzes';
-import type { PbeFunction } from '../types/catalog';
+import type { PbeFunction, PbeLane } from '../types/catalog';
 import { ProgressionState } from './progressionUnlock';
 import { buildAllFunctionQuizzes, shuffleQuestionOptions } from './functionQuizEngine';
 
@@ -171,11 +171,36 @@ export function recordQuizSession(
 export interface QuizDeckOptions {
   allFunctions?: PbeFunction[];
   moduleFilter?: string;
+  laneFilter?: 'all' | PbeLane;
   guestOnly?: boolean;
   searchQuery?: string;
   includeFunctionQuizzes?: boolean;
   variantSeed?: number;
 }
+
+const LESSON_PRIMARY_MODULE: Record<number, string> = {
+  0: 'PBE_WINDOW',
+  1: 'PBE_WINDOW',
+  2: 'PBE_DX12',
+  3: 'PBE_RECT',
+  4: 'PBE_SPRITE',
+  5: 'PBE_EVENT',
+  6: 'PBE_RECT',
+  7: 'PBE_RECT',
+  8: 'PBE_AUDIO',
+  9: 'PBE_DX12',
+  10: 'PBE_DX12',
+  11: 'PBE_DX12',
+  12: 'PBE_RECT',
+  13: 'PBE_DX12',
+  14: 'PBE_DX12',
+  15: 'PBE_DX12',
+  16: 'PBE_WORLD',
+  17: 'PBE_PACK',
+  18: 'PBE_RECT',
+  19: 'PBE_DX12',
+  20: 'PBE_COMMON',
+};
 
 export function getAllArenaQuestions(
   allFunctions?: PbeFunction[],
@@ -184,26 +209,7 @@ export function getAllArenaQuestions(
   const lessonDerived: ArenaQuizQuestion[] = Object.values(LESSON_QUIZZES).map((q) => ({
     id: `lesson-${q.lessonIndex}`,
     category: q.lessonIndex <= 12 ? '2d' : q.lessonIndex <= 16 ? '2.5d' : 'pro-c',
-    module:
-      q.lessonIndex <= 1
-        ? 'PBE_WINDOW'
-        : q.lessonIndex === 2 || q.lessonIndex === 6
-          ? 'PBE_EVENT'
-          : q.lessonIndex === 3
-            ? 'PBE_RECT'
-            : q.lessonIndex === 4
-              ? 'PBE_TEXT'
-              : q.lessonIndex === 5
-                ? 'PBE_SPRITE'
-                : q.lessonIndex === 10
-                  ? 'PBE_WORLD'
-                  : q.lessonIndex === 12
-                    ? 'PBE_AUDIO'
-                    : q.lessonIndex === 19
-                      ? 'PBE_PACK'
-                      : q.lessonIndex === 20
-                        ? 'PBE_COMMON'
-                        : 'PBE_DX12',
+    module: LESSON_PRIMARY_MODULE[q.lessonIndex] ?? 'PBE_DX12',
     guestFree: q.lessonIndex <= 9,
     sourceLabel: `Lezione ${String(q.lessonIndex).padStart(2, '0')}`,
     question: q.question,
@@ -231,6 +237,7 @@ export function buildQuizDeck(
   const {
     allFunctions,
     moduleFilter = 'all',
+    laneFilter = 'all',
     guestOnly = false,
     searchQuery = '',
     includeFunctionQuizzes = Boolean(allFunctions && allFunctions.length > 0),
@@ -242,11 +249,22 @@ export function buildQuizDeck(
     variantSeed
   );
 
+  const laneByFnName = new Map<string, PbeLane>();
+  if (allFunctions && laneFilter !== 'all') {
+    for (const fn of allFunctions) {
+      laneByFnName.set(fn.name, fn.lane);
+    }
+  }
+
   const qNorm = searchQuery.trim().toLowerCase();
 
   const pool = fullPool.filter((q) => {
     if (guestOnly && !q.guestFree) return false;
     if (moduleFilter !== 'all' && q.module !== moduleFilter) return false;
+    if (laneFilter !== 'all') {
+      if (!q.functionName) return false;
+      if (laneByFnName.get(q.functionName) !== laneFilter) return false;
+    }
     if (category === 'api') {
       if (!q.functionName) return false;
     } else if (category !== 'all' && q.category !== category) {

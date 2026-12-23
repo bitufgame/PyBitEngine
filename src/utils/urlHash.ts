@@ -18,6 +18,7 @@ export interface AppRouteState {
 
 const VALID_GUIDE_CHAPTERS = new Set<GuideChapterId>([
   'games',
+  'lab',
   'workflows',
   'glossary',
   'effects',

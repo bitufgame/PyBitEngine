@@ -1,4 +1,6 @@
-export type GlossaryCategory = 'system' | 'graphics' | 'math' | 'performance';
+import { GLOSSARY_EXPANDED_TERMS } from './glossaryExpandedTerms';
+
+export type GlossaryCategory = 'basics' | 'system' | 'graphics' | 'math' | 'performance';
 
 export type GlossaryAccess = 'base' | 'account';
 
@@ -18,16 +20,17 @@ export const GLOSSARY_CATEGORY_META: Record<
   GlossaryCategory,
   { label: string; accentText: string }
 > = {
-  system: { label: 'Finestre & Sistema', accentText: 'text-sky-700 dark:text-sky-300' },
-  graphics: { label: 'Grafica 2D & 2.5D', accentText: 'text-fuchsia-700 dark:text-fuchsia-300' },
-  math: { label: 'Matematica, Input & Fisica', accentText: 'text-emerald-700 dark:text-emerald-300' },
-  performance: { label: 'C, DLL & Performance', accentText: 'text-amber-700 dark:text-amber-300' },
+  basics: { label: 'Basi Python & Concetti Zero', accentText: 'text-violet-700 dark:text-violet-300' },
+  system: { label: 'Finestre, Input & Sistema', accentText: 'text-sky-700 dark:text-sky-300' },
+  graphics: { label: 'Grafica 2D, 2.5D & Media', accentText: 'text-fuchsia-700 dark:text-fuchsia-300' },
+  math: { label: 'Matematica, Fisica & Audio', accentText: 'text-emerald-700 dark:text-emerald-300' },
+  performance: { label: 'C, DLL, Memoria & Performance', accentText: 'text-amber-700 dark:text-amber-300' },
 };
 
 /**
- * Exhaustive, zero-assumptions technical glossary for PyBitEngine (70 terms).
- * - `access: 'base'` (24 foundational terms): always 100% open to guests without login.
- * - `access: 'account'` (46 deep & specialized terms): unlocked free with Google Account.
+ * Exhaustive, zero-assumptions technical glossary for PyBitEngine (160 terms).
+ * - `access: 'base'`: foundational & beginner terms always 100% open without login.
+ * - `access: 'account'`: deep C/GPU/DX12 specialized terms unlocked free with Google Account.
  */
 export const GLOSSARY_TERMS: GlossaryTerm[] = [
   // =========================================================================
@@ -114,7 +117,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     technicalNote:
       'In GPU uno sprite è un rettangolo (quad di 2 triangoli) rivestito con una texture campionata tramite coordinate UV.',
     inPyBitEngine:
-      'Carichi l’immagine una volta con `tex = FSpriteLoad("hero.png")` e crei quanti sprite vuoi con `FSprite(id, tex, x, y, w, h)` in `PBE_SPRITE`.',
+      'Per una singola immagine usa `FSprite(id, x, y, "hero.png", w, h)`; se invece la riutilizzi su più oggetti caricala una sola volta con `tex = FSpriteLoad("hero.png")` e crea gli sprite con `FSpriteTex(id, x, y, tex, w, h)` in `PBE_SPRITE`.',
     patterns: [/\bsprite\b/i, /\bFSprite\b/],
   },
   {
@@ -328,7 +331,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     technicalNote:
       'La message pump Win32 (`PeekMessageW`/`DispatchMessageW`) gira automaticamente in `FDx12Loop(dx)` oppure su richiesta in `FDx12PollEvents(dx)`.',
     inPyBitEngine:
-      'Nei giochi con loop manuale scrivi sempre `while FDx12Alive(dx) and FDx12PollEvents(dx): ... FDx12Draw(dx)`.',
+      'Nei giochi con loop manuale scrivi sempre `while FDx12Alive() and FDx12PollEvents(dx): ... FDx12Draw(dx)`.',
     patterns: [/\bevent loop\b/i, /\bpolling\b/i, /\bmessage pump\b/i],
   },
   {
@@ -382,9 +385,9 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     simpleMeaning:
       'Quando DirectX 12 incontra un problema hardware o di driver (es. driver video riavviato o formato non supportato), restituisce un codice diagnostico di Windows chiamato **HRESULT**: `0` (`S_OK`) significa nessun errore, mentre i valori negativi indicano la causa precisa.',
     technicalNote:
-      'Un `HRESULT` è un intero 32-bit con bit 31 = 1 per i fallimenti (`hr < 0`). `FDx12LastError(dx)` espone l’ultimo HRESULT registrato dal renderer.',
+      'Un `HRESULT` è un intero 32-bit con bit 31 = 1 per i fallimenti (`hr < 0`). `FDx12LastError()` espone l’ultimo HRESULT registrato dal renderer.',
     inPyBitEngine:
-      'Se `FDx12Init` o una funzione DX12 restituisce `0`, stampa `hex(FDx12LastError(dx) & 0xFFFFFFFF)` per leggere il codice DXGI esatto.',
+      'Se `FDx12Init` o una funzione DX12 restituisce `0`, stampa `hex(FDx12LastError() & 0xFFFFFFFF)` per leggere il codice DXGI esatto.',
     patterns: [/\bHRESULT\b/i, /\bFDx12LastError\b/, /\bS_OK\b/],
   },
   {
@@ -782,7 +785,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     simpleMeaning:
       '**Delta time (`dt`)** è il tempo in secondi trascorso dal fotogramma precedente (circa `0.016` a 60 FPS). Moltiplicando velocità e timer per `dt` (`x += speed * dt`), il tuo gioco corre alla stessa identica velocità sia su un PC a 60 Hz sia su uno a 240 Hz!',
     technicalNote:
-      'Con il loop manuale `while FDx12Alive(dx) and FDx12PollEvents(dx): ... FDx12Draw(dx)` aggiorni fisica, stati e timer ogni frame usando `time.perf_counter()` (limitando `dt = min(dt, 0.05)`).',
+      'Con il loop manuale `while FDx12Alive() and FDx12PollEvents(dx): ... FDx12Draw(dx)` aggiorni fisica, stati e timer ogni frame usando `time.perf_counter()` (limitando `dt = min(dt, 0.05)`).',
     inPyBitEngine:
       'Usa `FDx12Loop(dx)` per giochi semplici basati su eventi, oppure `FDx12PollEvents(dx)` + `FDx12Draw(dx)` quando gestisci timer, ondate e stati di gioco personalizzati.',
     patterns: [/\bdelta ?time\b/i, /\bgame loop\b/i, /\bFDx12PollEvents\b/, /\bFDx12Draw\b/],
@@ -1316,7 +1319,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     category: 'performance',
     access: 'account',
     simpleMeaning:
-      'L’**hot loop** è la parte di codice che viene eseguita 60, 144 o più volte al secondo (il corpo del `while FDx12Alive(dx):`). Un micro-rallentamento all’avvio non si nota, ma un’operazione lenta dentro l’hot loop si moltiplica centinaia di volte al secondo!',
+      'L’**hot loop** è la parte di codice che viene eseguita 60, 144 o più volte al secondo (il corpo del `while FDx12Alive():`). Un micro-rallentamento all’avvio non si nota, ma un’operazione lenta dentro l’hot loop si moltiplica centinaia di volte al secondo!',
     technicalNote:
       'Ottimizzare solo l’hot loop (spostando caricamenti, allocazioni e lookup fuori dal ciclo e usando `Batch`/`MAX`) risolve il 95% dei problemi di prestazioni.',
     inPyBitEngine:
@@ -1407,6 +1410,35 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
       'Misura sempre prima con `FDx12SetProfiling(dx, True)` e `FDx12ProfileNs` prima di convertire codice `NORMAL` in `MAX`.',
     patterns: [/\bCPU-bound\b/i, /\bGPU-bound\b/i],
   },
+  {
+    id: 'window-cursor',
+    term: 'Cursore del Mouse & Costanti PBE_CURSOR_* (.cur / .ani)',
+    aliases: ['cursore', 'puntatore', 'PBE_CURSOR_HAND', 'PBE_CURSOR_NONE', 'FWindowSetCursor', '.cur', '.ani'],
+    category: 'system',
+    access: 'base',
+    simpleMeaning:
+      'Puoi cambiare l’aspetto della freccia del mouse dentro la tua finestra (es. trasformarla in una mano cliccabile su un pulsante, un mirino in un gioco sparatutto, nasconderla del tutto con `PBE_CURSOR_NONE`, o caricare un cursore disegnato da te `.cur`/`.ani`).',
+    technicalNote:
+      '`pbe_window.dll` intercetta `WM_SETCURSOR` nell’area client (`HTCLIENT`) e gestisce automaticamente il ciclo di vita `DestroyCursor` per file custom (`PBE_CURSOR_CUSTOM = 100`). Restituisce codici Win32 (`0 = ERROR_SUCCESS`, `1400`/`87` su errore).',
+    inPyBitEngine:
+      'Usa `FWindowSetCursor(win, PBE_CURSOR_HAND)` (o `FWindowSetCursor(win, "hand")` / `"assets/aim.cur"`), ripristina con `FWindowResetCursor(win)` e leggi lo stato con `FWindowGetCursor(win)` (controllando `is None`, non `not cur` perché `PBE_CURSOR_ARROW == 0`).',
+    patterns: [/\bPBE_CURSOR_/i, /\bFWindowSetCursor\b/, /\bFWindowResetCursor\b/, /\bFWindowGetCursor\b/, /\bcursore\b/i],
+  },
+  {
+    id: 'widget-mouse-parallax-hover',
+    term: 'Eventi Mouse su Widget, Parallasse Z & Polling Hover',
+    aliases: ['hover', 'FNewRectMouseEnterEvent', 'FEventWidgetIsHovered', 'FEventWidgetHitTest', 'FEventMousePos', 'PBE_WIDGET_MEDIA'],
+    category: 'system',
+    access: 'base',
+    simpleMeaning:
+      'Invece di scrivere formule a mano per sapere se il mouse tocca un pulsante, uno sprite o una linea, PyBitEngine offre scorciatoie dirette per ogni tipo (`FNewRectMouseEnterEvent`, `FNewSpriteMouseEvent`, `FNewTextMouseEvent`, `FNewMediaGifMouseEvent`, `FNewLineMouseEvent`) e interrogazioni istantanee (`FEventMousePos`, `FEventWidgetHitTest`, `FEventWidgetIsHovered`).',
+    technicalNote:
+      '`pbe_event.c` legge lo Z dell’elemento e converte le coordinate client usando `PbeDx12ScreenToWorldForWindowZ` (supportando Camera 2D, spazio HUD/WORLD e bande di Parallasse Z) e garantisce l’ordine `MouseLeave` prima di `MouseEnter` nelle transizioni tra widget adiacenti.',
+    inPyBitEngine:
+      'Abbina `FNewRectMouseEnterEvent(btn, lambda x, y: FWindowSetCursor(win, PBE_CURSOR_HAND))` e `FNewRectMouseLeaveEvent(btn, lambda: FWindowResetCursor(win))`, oppure interroga subito con `FEventWidgetIsHovered(PBE_WIDGET_RECT, btn)`.',
+    patterns: [/\bFEventMousePos\b/, /\bFEventWidgetHitTest\b/, /\bFEventWidgetIsHovered\b/, /\bFNew(?:Rect|Text|Sprite|MediaGif|Line)Mouse\w+Event\b/, /\bPBE_WIDGET_MEDIA\b/],
+  },
+  ...GLOSSARY_EXPANDED_TERMS,
 ];
 
 export interface GlossaryCounts {

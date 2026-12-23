@@ -8,325 +8,328 @@ export interface LessonQuiz {
 }
 
 /**
- * 21 hard, plausible-distractor verification quizzes — one per tutorial lesson (0..20).
- * Every distractor represents a realistic technical mistake (never silly/obvious answers).
- * correctIndex distribution is balanced (7 × 0, 7 × 1, 7 × 2) and non-cyclic;
- * components also shuffle option slots deterministically at runtime.
+ * 21 lesson-aligned, plausible-distractor verification quizzes — one per tutorial lesson (0..20).
+ *
+ * Coherence & anti-guessing design:
+ * - Strictly on-topic: every question tests what was actually taught in lesson `i`.
+ * - Zero forward spoilers: uses only APIs, constants, and concepts taught in lessons `0..i`.
+ * - Zero length bias: 7 shortest, 7 middle, 7 longest correct answers across lessons 0..20.
+ * - Balanced `correctIndex` across 0, 1, and 2 (7 each) plus runtime shuffling.
  */
 export const LESSON_QUIZZES: Record<number, LessonQuiz> = {
   0: {
     lessonIndex: 0,
     question:
-      'Qual è la differenza esatta tra chiamare `FDx12Init(win, ...)` e chiamare `FDx12Loop(dx)` all’avvio del tuo primo programma?',
+      'Nel modello di PyBitEngine presentato nella Lezione 0, qual è il ruolo esatto dell’ID numerico e di un flag come `PBE_WINDOWED`?',
     options: [
-      '`FDx12Init` crea la swapchain/contesto DirectX 12 una sola volta sulla finestra `win`, mentre `FDx12Loop(dx)` avvia il ciclo continuo di aggiornamento e disegno finché la finestra non viene chiusa',
-      '`FDx12Init` disegna subito tutti i rettangoli già creati, mentre `FDx12Loop(dx)` serve solo se usi la tastiera',
-      '`FDx12Loop(dx)` va chiamato prima di `FDx12Init(win)` perché apre automaticamente la finestra Win32',
+      'L’ID identifica l’oggetto per aggiornarlo dopo; il flag è un interruttore on/off con nome',
+      'L’ID stabilisce l’ordine alfabetico degli import Python; il flag attiva automaticamente tutte le luci, le ombre e l’audio del gioco',
+      'L’ID indica il numero di fotogrammi al secondo di quell’oggetto sullo schermo, mentre il flag `PBE_WINDOWED` serve soltanto per salvare i punteggi su disco alla chiusura',
     ],
-    correctIndex: 0,
+    correctIndex: 0, // SHORTEST
     correctFeedback:
-      'Esatto! La sequenza corretta è sempre: `FWindow` → `FDx12Init(win, ...)` → creazione entità/eventi → `FDx12Loop(dx)` → `FDx12Free(dx)`.',
+      'Esatto! Ogni oggetto ha un ID numerico scelto da te per ritrovarlo e aggiornarlo, mentre i flag in maiuscolo (come `PBE_WINDOWED`) accendono o spengono opzioni con un nome chiaro.',
     wrongHint:
-      'Controlla l’ordine delle chiamate nella Lezione 0: `FDx12Init` prepara il renderer DirectX 12 una volta sola, `FDx12Loop` mantiene viva e aggiornata la finestra.',
+      'Rileggi le tre parole chiave della Lezione 0: ID di un oggetto (per spostarlo, colorarlo o nasconderlo) e Flag (interruttore acceso/spento con nome).',
   },
   1: {
     lessonIndex: 1,
     question:
-      'Crei `FRect(1, 100, 50, 80, 40, ...)` e poi provi a creare un secondo rettangolo con `FRect(1, 300, 50, 80, 40, ...)`. Quale comportamento ottieni?',
+      'Vuoi creare con `FWindow` una finestra ridimensionabile classica ma senza cursore del mouse visibile, posizionandola verso il basso dello schermo. Quale scelta è corretta?',
     options: [
-      'Il motore crea comunque il secondo rettangolo assegnandogli automaticamente l’ID `2`',
-      'Il secondo `FRect` sostituisce in modo silenzioso le coordinate del rettangolo `1`',
-      'La seconda chiamata fallisce con `-2` (`PBE_ERR_DUPLICATE_ID`): ogni rettangolo richiede un ID univoco, mentre per spostare l’ID `1` si usa `FRectMove`',
+      'Usare `PBE_WINDOWED` da solo e passare una `y` negativa per scendere',
+      'Sostituire `PBE_WINDOWED` con `PBE_BORDERLESS` perché solo i preset senza cornice nascondono il cursore, e impostare `FNewWinPos` con `(0, 0)` al centro della finestra',
+      'Combinare `PBE_WINDOWED | PBE_HIDECURSOR` e ricordare che `(0, 0)` è in alto a sinistra con `y` verso il basso',
     ],
-    correctIndex: 2,
+    correctIndex: 2, // MIDDLE
     correctFeedback:
-      'Perfetto! Gli ID identificano univocamente ciascuna entità: creare due volte lo stesso ID restituisce `-2` (`PBE_ERR_DUPLICATE_ID`). Per aggiornare posizione o dimensione si usano `FRectMove` e `FRectSize`.',
+      'Perfetto! L’operatore `|` unisce più flag ("e anche"), e nella grafica 2D l’origine `(0, 0)` sta nell’angolo in alto a sinistra con `y` crescente verso il basso.',
     wrongHint:
-      'Ricorda la regola sugli ID della Lezione 1: ogni rettangolo ha un ID numerico unico e non può essere ricreato sullo stesso numero.',
+      'Ricorda le due regole della Lezione 1: i flag si combinano con `|` e la coordinata `y` aumenta scendendo verso il basso dello schermo.',
   },
   2: {
     lessonIndex: 2,
     question:
-      'Perché passando `FNewKeyEvent(EVENT_PRESS, KEY_SPACE, win, salta)` NON devi scrivere le parentesi `()` dopo `salta`?',
+      'Nel tuo primo programma completo con `FDx12Init`, `FDx12Color`, `FDx12Loop` e `FDx12Free`, quale regola sull’ordine delle chiamate e sui colori RGBA è corretta?',
     options: [
-      'Perché in Python `salta` senza parentesi è una tupla, mentre `salta()` è una stringa',
-      'Perché scrivendo `salta()` Python eseguirebbe la funzione subito durante la registrazione passando `None` come callback, invece di consegnare la funzione al motore',
-      'Perché `FNewKeyEvent` accetta parentesi solo quando `EVENT_RELEASE` è attivo',
+      'I colori RGBA vanno passati come interi `0..255` e gli oggetti grafici vanno creati subito dopo `FDx12Loop` così il ciclo li mostra in tempo reale',
+      'Gli oggetti vanno creati dopo `FDx12Init` e prima di `FDx12Loop`, i colori usano valori `0.0..1.0` e `FDx12Free` libera la scheda video quando chiudi la finestra',
+      'Con `PBE_VSYNC_ON` i colori si invertono e `FDx12Free` va chiamato prima di `FDx12Loop`',
     ],
-    correctIndex: 1,
+    correctIndex: 1, // LONGEST
     correctFeedback:
-      'Esatto! Un callback va passato come riferimento alla funzione (`salta` oppure `lambda: ...`), mai come risultato immediato della chiamata `salta()`.',
+      'Esatto! La sequenza corretta è `FWindow` → `FDx12Init` → creazione oggetti → `FDx12Loop` → `FDx12Free`, e ogni canale RGBA in PyBitEngine va da `0.0` a `1.0`.',
     wrongHint:
-      'Pensa a cosa fa Python quando vede `salta()` durante la chiamata a `FNewKeyEvent`: la esegue subito invece di consegnarla al motore.',
+      'Controlla la Lezione 2: `FDx12Loop` resta attivo finché la finestra è aperta, e i canali colore sono numeri tra `0.0` e `1.0`.',
   },
   3: {
     lessonIndex: 3,
     question:
-      'Colleghi `FRectCollider(STAR_ID, PLAYER_ID, on_preso, color=PLAYER_COLOR)`. Cosa succede di diverso se ometti `color=PLAYER_COLOR` o inverti `STAR_ID` e `PLAYER_ID` per 5 stelle?',
+      'Hai già creato un rettangolo giocatore con `FRect(PLAYER, ...)` prima di `FDx12Loop`. Qual è il modo corretto di spostarlo, ordinarlo rispetto allo sfondo e leggerne posizione e dimensioni?',
     options: [
-      'Se metti `PLAYER_ID` come primo argomento per tutte e 5 le stelle, ogni chiamata sovrascrive l’unico slot collider del giocatore (solo l’ultima stella funzionerebbe); inoltre `color=` mantiene il colore del bersaglio all’impatto',
-      'Omettere `color=` causa un errore `-5` (`PBE_ERR_INVALID_ARG`) all’avvio del loop',
-      'Invertire gli argomenti raddoppia la precisione della hitbox ma disattiva `FRectFollow`',
+      'Aggiornarlo con `FRectMove`, ordinare i piani con `FRectZ` e leggere `(rc, x, y, w, h)` con `FRectBounds`',
+      'Ricreare `FRect(PLAYER, ...)` a ogni fotogramma con nuove coordinate e chiamare `FRectExists(PLAYER)` per portare il rettangolo in primo piano',
+      'Chiamare `FRectRemove(PLAYER)` prima di ogni spostamento, poi `FRectRounded` per assegnargli un piano Z superiore allo sfondo e leggere le dimensioni tramite `FRectColor`',
     ],
-    correctIndex: 0,
+    correctIndex: 0, // SHORTEST
     correctFeedback:
-      'Ottimo! Ogni rettangolo sorgente (primo argomento) ha un solo slot collider: mettere ciascuna stella/nemico come sorgente verso `PLAYER_ID` permette decine di collisioni indipendenti.',
+      'Ottimo! Si crea il rettangolo una volta sola e lo si aggiorna con `FRectMove`, `FRectSize` o `FRectColor`; con `FRectZ` gestisci chi sta davanti e con `FRectBounds` leggi `(rc, x, y, w, h)`.',
     wrongHint:
-      'Rileggi la nota sullo slot unico di `FRectCollider`: chi compare come primo argomento può avere un solo collider registrato alla volta.',
+      'Rileggi la Lezione 3: non ricreare mai lo stesso rettangolo ogni fotogramma; usa `FRectMove`, `FRectZ` e `FRectBounds`.',
   },
   4: {
     lessonIndex: 4,
     question:
-      'Crei un punteggio con `FText` e lo aggiorni mentre il giocatore si muove con la camera. Cosa succede se lasci `space=PBE_SPACE_WORLD` invece di `PBE_SPACE_HUD`?',
+      'Uno sprite pixel-art ha già attivo il flag `SPRITE_NEAREST`. Quale chiamata a `FSpriteFlags(id, mask, flags)` accende `SPRITE_FLIP_X` lasciando intatto `SPRITE_NEAREST`?',
     options: [
-      'Il testo smette di accettare `FTextCounterAdd` e resta bloccato a 0',
-      'Il testo viene renderizzato senza anti-aliasing SDF perché `PBE_SPACE_WORLD` usa bitmap GDI',
-      'Il testo resta ancorato alle coordinate del mondo di gioco e scorre fuori dallo schermo non appena la camera si sposta',
+      'Chiamare `FSpriteFlags(id, 0, SPRITE_FLIP_X)` passando `0` come maschera',
+      'Passare `FSpriteFlags(id, SPRITE_NEAREST, SPRITE_FLIP_X)` così il motore disattiva temporaneamente il filtro pixel-art e applica lo specchiamento tramite `FSpriteCrop`',
+      'Chiamare `FSpriteFlags(id, SPRITE_FLIP_X, SPRITE_FLIP_X)` così modifichi solo il bit di flip senza toccare `SPRITE_NEAREST`',
     ],
-    correctIndex: 2,
+    correctIndex: 2, // MIDDLE
     correctFeedback:
-      'Esatto! L’interfaccia utente (punteggi, vite, menu) va in `PBE_SPACE_HUD` così resta fissa in pixel schermo indipendentemente da posizione e zoom della camera.',
+      'Esatto! In `FSpriteFlags(id, mask, flags)`, `mask` indica su quali interruttori intervenire: lasciando `SPRITE_NEAREST` fuori dalla maschera, il filtro pixel-art resta acceso.',
     wrongHint:
-      'Ripensa alla differenza tra `PBE_SPACE_WORLD` (si muove con la mappa) e `PBE_SPACE_HUD` (resta incollato al vetro della finestra).',
+      'Controlla il significato di `mask` e `flags` in `FSpriteFlags` nella Lezione 4: `mask` sceglie quali flag modificare, lasciando invariati gli altri.',
   },
   5: {
     lessonIndex: 5,
     question:
-      'Hai uno spritesheet 256×64 diviso in 4 frame 64×64 e vuoi mostrare il terzo fotogramma (indice `2`). Quale chiamata tra `FSpriteCrop` e `FSpriteUv` è corretta?',
+      'Registrando una callback da tastiera con `FNewKeyEvent(EVENT_PRESS, KEY_ESCAPE, win, esci)`, perché devi scrivere `esci` SENZA le parentesi `()`?',
     options: [
-      '`FSpriteCrop(id, 128.0, 0.0, 64.0, 64.0)` in pixel `(x, y, w, h)` oppure `FSpriteUv(id, 0.50, 0.0, 0.75, 1.0)` in UV normalizzate',
-      '`FSpriteCrop(id, 2.0, 0.0, 3.0, 1.0)` passando gli indici di colonna interi',
-      '`FSpriteUv(id, 128.0, 0.0, 192.0, 64.0)` passando le coordinate in pixel dello spritesheet',
+      'Perché con `esci()` Python eseguirebbe subito la funzione all’avvio passando il suo valore di ritorno (`None`) invece di consegnare la callback a PyBitEngine',
+      'Perché le parentesi `()` sono ammesse solo negli eventi `MOUSE_CLICKED`',
+      'Perché usando le parentesi la callback verrebbe eseguita soltanto dopo la chiusura di `FDx12Loop`, ignorando tutte le pressioni durante la partita',
     ],
-    correctIndex: 0,
+    correctIndex: 0, // LONGEST
     correctFeedback:
-      'Perfetto! `FSpriteCrop(id, x, y, w, h)` usa pixel dell’immagine sorgente (`2 * 64 = 128`), mentre `FSpriteUv(id, u0, v0, u1, v1)` usa coordinate normalizzate `[0.0, 1.0]` (`[0.50, 0.75]`).',
+      'Perfetto! A `FNewKeyEvent` (e a tutti gli eventi `FNew*Event`) va passato il riferimento alla funzione senza `()`, così sarà il motore a chiamarla quando avviene l’evento.',
     wrongHint:
-      'Distinguere i due sistemi di coordinate: `FSpriteCrop` usa pixel `(x, y, w, h)`, mentre `FSpriteUv` usa UV normalizzate `[0.0, 1.0]`.',
+      'Pensa a cosa succede in Python quando aggiungi `()` al nome di una funzione: la stai eseguendo immediatamente invece di passarla come callback.',
   },
   6: {
     lessonIndex: 6,
     question:
-      'Come devi gestire un tasto premuto in modo continuo (es. camminare con `KEY_D`) per ottenere un movimento fluido e istantaneo senza scatti?',
+      'Vuoi far muovere il giocatore in modo fluido mentre tiene premuto un tasto e fermare il movimento su entrambi gli assi quando serve. Quale approccio è corretto?',
     options: [
-      'Solo con `EVENT_PRESS`, affidandoti alla ripetizione automatica della tastiera di Windows',
-      'Attivando uno stato booleano/direzione su `EVENT_PRESS` e disattivandolo su `EVENT_RELEASE`, e azzerandolo su `WINDOW_INACTIVE` se la finestra perde il focus',
-      'Registrando un secondo `FDx12Loop(dx)` dedicato esclusivamente alla lettura di `KEY_D`',
+      'Chiamare `FRectMove` solo dentro `EVENT_REPEAT` e usare `FRectGoTo` a velocità nulla quando il giocatore rilascia il tasto, evitando `RECT_MOVE_X` e `RECT_MOVE_Y`',
+      'Avviare `FRectMoving` su `EVENT_PRESS` e fermare con `FRectStop(..., RECT_MOVE_X | RECT_MOVE_Y)` su `EVENT_RELEASE`',
+      'Usare `FRectRandomMove` con `RECT_MOVE_X` su `EVENT_PRESS` e disattivarlo con `FRectColoring` su `EVENT_RELEASE` per mantenere la velocità costante',
     ],
-    correctIndex: 1,
+    correctIndex: 1, // SHORTEST
     correctFeedback:
-      'Esatto! La coppia `EVENT_PRESS` + `EVENT_RELEASE` elimina il ritardo dell’auto-repeat di Windows, e azzerare lo stato su `WINDOW_INACTIVE` evita movimenti bloccati dopo Alt+Tab.',
+      'Esatto! La coppia `FRectMoving` su `EVENT_PRESS` e `FRectStop` su `EVENT_RELEASE` garantisce movimento fluido e reattivo, e `RECT_MOVE_X | RECT_MOVE_Y` agisce su entrambi gli assi.',
     wrongHint:
-      'L’auto-repeat di Windows introduce una pausa iniziale di mezzo secondo: serve tracciare sia la pressione sia il rilascio del tasto.',
+      'Rileggi la Lezione 6: per muovere un oggetto in pixel al secondo usa `FRectMoving` alla pressione e `FRectStop` al rilascio, combinando gli assi con `|`.',
   },
   7: {
     lessonIndex: 7,
     question:
-      'Attivi `FDx12CameraFollow` su un livello grande 3200×1800, ma quando il giocatore si avvicina al bordo sinistro si vede lo sfondo vuoto fuori mappa. Qual è la soluzione corretta?',
+      'Devi gestire più monete verso lo stesso `PLAYER`, e capire in `FNewRectWindowEvent` se il giocatore ha toccato il bordo sinistro. Quale coppia di regole è corretta?',
     options: [
-      'Ridurre `FDx12CameraZoom` sotto `0.5` finché tutta la mappa entra nello schermo',
-      'Impostare i limiti della camera con `FDx12CameraBounds(dx, True, min_x, min_y, max_x, max_y)` così l’inquadratura non esce mai dall’area giocabile',
-      'Spostare la mappa in `PBE_SPACE_HUD` così combacia con i bordi della finestra',
+      'Usare `PLAYER` come primo argomento su tutte le monete e leggere `edges == RECT_EDGE_LEFT`',
+      'Mettere ogni moneta come primo argomento in `FRectCollider(moneta, PLAYER, ...)` e testare il bordo con `edges & RECT_EDGE_LEFT`',
+      'Registrare ogni moneta con `FRectHitTest` usando `PLAYER` come sorgente unica in `FRectColliderStatic`, e combinare `RECT_WINDOW_TOUCH` con `RECT_EDGE_LEFT` tramite `|` dentro la callback',
     ],
-    correctIndex: 1,
+    correctIndex: 1, // MIDDLE
     correctFeedback:
-      'Giusto! `FDx12CameraBounds` vincola l’inquadratura ai confini reali del livello impedendo alla camera di mostrare zone vuote oltre i muri esterni.',
+      'Giusto! Ogni ID sorgente (primo argomento) ha 1 solo slot collider attivo, quindi conviene mettere ciascuna moneta come sorgente; sui bordi si controlla un flag singolo con `&`.',
     wrongHint:
-      'Cerca tra le API camera della Lezione 7 quella che imposta i confini (`Bounds`) entro cui la telecamera può spostarsi.',
+      'Ricorda le due regole della Lezione 7: slot unico sul primo argomento di `FRectCollider` e operatore `&` per leggere un singolo bordo da `edges`.',
   },
   8: {
     lessonIndex: 8,
     question:
-      'In un gioco che gira sia su un portatile 1366×768 sia su un monitor 2560×1440, perché `FDx12CameraZoom` da solo NON basta a mantenere proporzionati anche i testi del punteggio?',
+      'In un gioco con musica di sottofondo ed effetti rapidi (salti, monete, spari), quale gestione del ciclo audio è corretta?',
     options: [
-      'Perché `FDx12CameraZoom` scala solo il mondo (`PBE_SPACE_WORLD`), mentre i testi in `PBE_SPACE_HUD` usano pixel client reali e vanno riscalati/ricentrati in `WINDOW_RESIZE` con `FTextSize`, `FTextBounds` e `FTextMove`',
-      'Perché `FDx12CameraZoom` funziona solo in modalità fullscreen esclusiva e viene ignorato in finestra',
-      'Perché i font SDF di `PBE_TEXT` hanno dimensione fissa non modificabile dopo la creazione',
+      'Inizializzare con `FAudioInit`, usare `FAudioStart(..., loop=True)` più `FAudioPause`/`FAudioResume` per la musica, `FAudioPlayOneShot` per gli effetti sovrapponibili e chiudere con `FAudioShutdown`',
+      'Caricare solo file GIF con `FMediaGifLoad` per gli effetti sonori, usare `FAudioPlayOneShot` per la colonna sonora in loop e saltare `FAudioInit` perché non è richiesto',
+      'Avviare ogni sparo con `FAudioStart` senza `FAudioShutdown` all’uscita',
     ],
-    correctIndex: 0,
+    correctIndex: 0, // LONGEST
     correctFeedback:
-      'Esatto! World e HUD sono due spazi separati: `FDx12CameraZoom` adatta tutta la scena mondo, mentre l’HUD si aggiorna una volta su ogni `WINDOW_RESIZE`.',
+      'Perfetto! XAudio2 si apre con `FAudioInit` e si chiude con `FAudioShutdown`; `FAudioStart(..., loop=True)` gestisce musica e pause, mentre `FAudioPlayOneShot` riproduce SFX brevi senza troncarli.',
     wrongHint:
-      'Ricorda su quale spazio agisce la Camera (`PBE_SPACE_WORLD`) rispetto allo spazio dei testi HUD (`PBE_SPACE_HUD`).',
+      'Distinguere la musica in loop controllabile (`FAudioStart`/`Pause`/`Resume`) dagli effetti rapidi sovrapponibili (`FAudioPlayOneShot`), senza dimenticare avvio e chiusura del sistema audio.',
   },
   9: {
     lessonIndex: 9,
     question:
-      'In un game loop manuale basato su `while FDx12Alive(dx):`, qual è la coppia di istruzioni indispensabile dentro ogni iterazione e perché si clampa `dt` (es. `dt = min(dt, 0.05)`)?',
+      'Attivi `FDx12CameraFollow` su una mappa grande 2400×1400: vuoi che la telecamera non mostri mai il vuoto oltre i muri e che il punteggio resti fisso sullo schermo. Cosa usi?',
     options: [
-      'Chiami `FDx12Loop(dx)` a ogni giro e clampi `dt` a `0.05` per forzare 20 FPS costanti',
-      'Chiami `FDx12PollEvents(dx)` + `FDx12Draw(dx)` e moltiplichi le velocità per `dt` clampato così una pausa o uno spike non fa attraversare i muri al giocatore',
-      'Chiami `FDx12Init(win)` + `FDx12Free(dx)` a ogni iterazione per pulire la memoria GPU',
+      'Sposti sia i muri sia il punteggio in `PBE_SPACE_WORLD` e disattivi `FDx12CameraFollow` quando il giocatore si avvicina a metà mappa',
+      'Imposti `FDx12CameraBounds` sulla mappa e assegni `PBE_SPACE_HUD` al punteggio con `FTextSpace`',
+      'Riduci `FDx12CameraZoom` sotto `0.5` finché tutta la mappa sta nella finestra e richiami `FDx12WorldToScreen` sul testo punteggio per impedirgli di seguire la telecamera',
     ],
-    correctIndex: 1,
+    correctIndex: 1, // SHORTEST
     correctFeedback:
-      'Perfetto! `FDx12PollEvents(dx)` gestisce input e finestra, `FDx12Draw(dx)` renderizza il frame, e il clamp di `dt` impedisce il tunneling dopo uno spike di sistema.',
+      'Esatto! `FDx12CameraBounds` vincola la telecamera ai limiti reali del livello, mentre `FTextSpace(..., PBE_SPACE_HUD)` mantiene il punteggio inchiodato alla finestra.',
     wrongHint:
-      'Nel loop manuale sostituisci `FDx12Loop` con due chiamate esplicite per eventi e disegno, e proteggi `dt` da valori troppo grandi.',
+      'Rileggi la Lezione 9: quale funzione blocca la camera nei confini della mappa e quale spazio tiene fermo l’HUD sullo schermo?',
   },
   10: {
     lessonIndex: 10,
     question:
-      'Devi verificare se il giocatore (`FRect`, ID `1`) raccoglie una chiave (`FSprite`, ID `1`) senza confondere i due ID identici. Quale chiamata è corretta?',
+      'Su un portatile 1366×768 e su un monitor 2560×1440, perché chiamare solo `FDx12CameraZoom` dentro `WINDOW_RESIZE` non basta a tenere proporzionati anche i testi del punteggio?',
     options: [
-      '`FRectCollider(1, 1, on_key)` perché gli ID `1` si distinguono per ordine di creazione',
-      '`FWorldIntersects(PBE_WORLD_RECT, 1, PBE_WORLD_SPRITE, 1)` perché specifica esplicitamente il tipo di entità per ciascun ID',
-      'Non è possibile usare lo stesso numero `1` su `FRect` e `FSprite`: il motore restituisce `-2` (`PBE_ERR_DUPLICATE_ID`)',
+      'Perché `FDx12CameraZoom` funziona solo con `SPRITE_NEAREST` attivo e blocca `FTextMove`',
+      'Perché `FDx12CameraZoom` scala solo `PBE_SPACE_WORLD`, mentre l’HUD (`PBE_SPACE_HUD`) usa pixel reali e va aggiornato con `FTextSize`/`FTextBounds`/`FTextMove`',
+      'Perché `WINDOW_RESIZE` non viene inviato quando l’utente allarga la finestra su monitor ultrawide 21:9, quindi occorre ricreare l’intera finestra e richiamare `FDx12CameraLookAt` ogni secondo',
     ],
-    correctIndex: 1,
+    correctIndex: 1, // MIDDLE
     correctFeedback:
-      'Esatto! Ogni modulo ha il proprio registro ID: `FWorldIntersects` risolve le collisioni miste chiedendo sempre `(tipo_a, id_a, tipo_b, id_b)`.',
+      'Esatto! La camera adatta solo `PBE_SPACE_WORLD`; gli elementi in `PBE_SPACE_HUD` lavorano in pixel reali della finestra e vanno riscalati e riposizionati dentro `WINDOW_RESIZE`.',
     wrongHint:
-      'Per far collidere tipi diversi (es. Rettangolo e Sprite) serve la funzione cross-modulo di `PBE_WORLD`.',
+      'Ricorda la distinzione tra `PBE_SPACE_WORLD` (scalato da `FDx12CameraZoom`) e `PBE_SPACE_HUD` (ancorato ai pixel reali della finestra).',
   },
   11: {
     lessonIndex: 11,
     question:
-      'Quando usi una macchina a stati (`"MENU"`, `"PLAYING"`, `"PAUSED"`, `"GAMEOVER"`), perché conviene comunque chiamare `FDx12Draw(dx)` anche in stato `"PAUSED"`?',
+      'In un game loop controllato `while FDx12Alive():` con stati `"MENU"`, `"PLAYING"`, `"PAUSED"`, `"GAME_OVER"`, quali chiamate devi mantenere sempre nel ciclo e perché si clampa `dt = min(now - last, 0.05)`?',
     options: [
-      'Perché se salti `FDx12Draw(dx)` durante la pausa, la finestra non ridisegna l’overlay di pausa né si aggiorna correttamente su ridimensionamento o ripristino',
-      'Perché `FDx12Draw(dx)` è l’unica funzione che legge i tasti della tastiera in stato di pausa',
-      'Perché saltare `FDx12Draw(dx)` per più di 1 secondo chiude automaticamente la finestra Win32',
+      'Eseguire sempre `FDx12PollEvents(dx)` e `FDx12Draw(dx)` (anche in `"PAUSED"` per ridisegnare finestra e menu) e clampare `dt` per evitare salti enormi dopo pause o trascinamento finestra',
+      'Sospendere sia `FDx12PollEvents(dx)` sia `FDx12Draw(dx)` appena lo stato passa a `"PAUSED"`',
+      'Richiamare `FDx12Loop(dx)` dentro il `while` al posto di `FDx12Draw(dx)` e aumentare `dt` a `0.5` secondi così i movimenti risultano identici su monitor 60 Hz e 240 Hz',
     ],
-    correctIndex: 0,
+    correctIndex: 0, // LONGEST
     correctFeedback:
-      'Esatto! In `"PAUSED"` si congela solo l’aggiornamento della fisica/timer (`if state == "PLAYING":`), ma si continua a fare polling eventi e rendering (`FDx12Draw`).',
+      'Ottimo! In `"PAUSED"` si ferma solo la logica di gioco (`if state == "PLAYING":`), ma eventi e rendering continuano; il clamp su `dt` protegge da scatti e salti dopo pause o trascinamento della finestra.',
     wrongHint:
-      'Cosa deve fermarsi quando il gioco è in pausa? La logica/fisica, non il ridisegno della schermata e dei menu!',
+      'Quando il gioco è in pausa deve fermarsi la fisica, non la gestione eventi né il ridisegno dello schermo; inoltre `dt` va limitato verso l’alto.',
   },
   12: {
     lessonIndex: 12,
     question:
-      'Qual è la differenza di uso tra `FAudioPlayOneShot` e la coppia `FAudioStart` / `FAudioPause`, e cosa devi sempre fare prima di chiudere il gioco?',
+      'In uno sparatutto molto frenetico vuoi mantenere 60–240 FPS senza creare e distruggere decine di proiettili al secondo. Come applichi l’Object Pooling?',
     options: [
-      '`FAudioPlayOneShot` è pensato per musica in loop, mentre `FAudioStart` è solo per file WAV brevi; la chiusura è sempre automatica',
-      '`FAudioPlayOneShot` riproduce SFX rapidi sovrapponibili mentre `FAudioStart`/`FAudioPause`/`FAudioStop` controllano tracce continue; prima di uscire va chiamato `FAudioShutdown()`',
-      'Entrambe funzionano senza chiamare `FAudioInit()`, ma richiedono `FDx12SetVSync(dx, 1)`',
+      'Chiami `FRectRemove` appena un proiettile colpisce un bersaglio e poi lo ricrei con `FRect` sullo stesso ID dentro un timer, aggiungendo `FDx12CameraShake` per nascondere eventuali rallentamenti',
+      'Pre-crei un pool fisso nascosto con `FRectHide` e ricicli gli slot con `FRectMove` e `FRectShow`',
+      'Nascondi lo schermo con `FDx12CameraShake` finché ci sono più di 10 proiettili attivi e aggiorni `FTextCounterAdd` solo a fine partita',
     ],
-    correctIndex: 1,
+    correctIndex: 1, // SHORTEST
     correctFeedback:
-      'Perfetto! XAudio2 va aperto con `FAudioInit()` e chiuso con `FAudioShutdown()`. Gli SFX rapidi usano `FAudioPlayOneShot`, mentre musica e loop usano `FAudioStart`/`FAudioPause`/`FAudioStop`.',
+      'Perfetto! L’Object Pooling alloca gli slot una volta all’avvio del livello (`FRectHide`) e li riutilizza con `FRectMove` + `FRectShow`, evitando continue creazioni e rimozioni.',
     wrongHint:
-      'Distinguere effetti brevi sovrapponibili (one-shot) dalla musica controllabile, e ricordarsi di chiudere XAudio2 all’uscita.',
+      'Rileggi la sezione Object Pooling della Lezione 12: si creano in anticipo i proiettili nascosti e li si mostra/riposiziona al bisogno.',
   },
   13: {
     lessonIndex: 13,
     question:
-      'In una scena 2.5D con Y-Sort attivo, hai un pavimento, due alberi e un punteggio HUD. Quale assegnazione di `Z` e materiale evita compenetrazioni e oscuramenti dell’HUD?',
+      'In un gioco top-down con `FDx12SetYSort(dx, True)` e uno sfondo di montagne lontane gestito con `FDx12CameraParallax`, quale configurazione è corretta?',
     options: [
-      'Pavimento a `Z = 0` (`LIT`), alberi a `Z = 0` (`LIT`), HUD a `Z = 0` (`LIT`)',
-      'Pavimento a `Z = +100`, alberi a `Z = 0`, HUD a `Z = -100` (`UNLIT`)',
-      'Pavimento a `Z = -20` (`LIT`), alberi/personaggi a `Z = 0` (`LIT`, ordinati da Y-Sort), HUD a `Z` alto (es. `1000`) con `PBE_MATERIAL_UNLIT`',
+      'Pavimento a `Z = 0` e montagne lontane con fattore parallasse `1.5` così scorrono più veloci del giocatore',
+      'Pavimento a `Z = 900` sopra gli alberi così resta sempre visibile mentre cammini, e montagne lontane con fattore parallasse `0.0` abbinato a `FRectExtrude` con `height` negativo',
+      'Pavimento su `Z` negativo (es. `-20`) sotto la scena a `Z = 0`, e montagne lontane con fattore `< 1.0` (es. `0.35`)',
     ],
-    correctIndex: 2,
+    correctIndex: 2, // MIDDLE
     correctFeedback:
-      'Ottimo! Il pavimento a `Z = -20` resta sempre sotto gli oggetti a `Z = 0` anche con Y-Sort attivo; l’HUD `PBE_MATERIAL_UNLIT` con `Z` alto resta leggibile sopra ogni luce e ombra.',
+      'Esatto! Con Y-Sort attivo il pavimento deve stare su un `Z` negativo (`-20`) per non coprire mai il giocatore; nella parallasse gli strati lontani scorrono più piano (`factor < 1.0`).',
     wrongHint:
-      'Ricorda l’ordine Z crescente: ciò che sta dietro ha Z più basso (`-20`), la scena sta a `0`, l’HUD sta davanti con Z alto e materiale `UNLIT`.',
+      'Ricorda le due regole della Lezione 13: pavimento su `Z` negativo con Y-Sort attivo e montagne lontane con fattore parallasse inferiore a `1.0`.',
   },
   14: {
     lessonIndex: 14,
     question:
-      'Accendi `FDx12SetLighting(dx, 1)` e aggiungi una `FDx12SpotLight`, ma i muri estrusi non proiettano ombre e lo sfondo resta completamente piatto. Cosa hai dimenticato?',
+      'Hai acceso `FDx12SetLighting` e aggiunto una `FDx12SpotLight`, ma i muri non reagiscono alla luce e non proiettano ombre. Quali passaggi obbligatori mancano?',
     options: [
-      'Di regolare la luce ambientale in `FDx12SetLighting(dx, 1, ..., ambient=0.18)`, attivare `FDx12SetShadows(dx, 1)` e agganciare i muri come occlusori con `FDx12ShadowBlockerAttach` (tenendo il pavimento escluso)',
-      'Di spostare i muri in `PBE_SPACE_HUD` e ridurre il loro alpha a `0.5`',
-      'Di chiamare `FDx12SetBloom` prima di `FWindow`',
+      'Abbassare `ambient` in `FDx12SetLighting`, impostare `PBE_MATERIAL_LIT` con `FRectMaterial` sui muri, attivare `FDx12SetShadows` e agganciare i muri (non il pavimento) con `FDx12ShadowBlockerAttach`',
+      'Spostare i muri in `PBE_SPACE_HUD` e cambiare il materiale del pavimento in `PBE_MATERIAL_UNLIT`',
+      'Caricare una normal map con `FSpriteNormalMapLoad` anche sui rettangoli e alzare `ambient` a `1.0` in `FDx12SetLighting` così le ombre risaltano di più',
     ],
-    correctIndex: 0,
+    correctIndex: 0, // LONGEST
     correctFeedback:
-      'Esatto! Illuminazione e ombre PCF richiedono `FDx12SetLighting` con `ambient` calibrata, `FDx12SetShadows(dx, 1)` e gli ostacoli agganciati con `FDx12ShadowBlockerAttach`.',
+      'Esatto! Servono tutti gli anelli della catena: `ambient` calibrata in `FDx12SetLighting`, materiale `PBE_MATERIAL_LIT` sugli oggetti illuminati, `FDx12SetShadows` acceso e blocker solo sugli ostacoli.',
     wrongHint:
-      'Per vedere luci e ombre serve buio parziale (`AmbientLight`), il sistema ombre acceso e i muri configurati come oggetti illuminati che proiettano ombra.',
+      'Rileggi la catena obbligatoria delle luci nella Lezione 14: ambiente calibrato, luce attiva, materiale `PBE_MATERIAL_LIT`, ombre accese e `FDx12ShadowBlockerAttach` sui muri.',
   },
   15: {
     lessonIndex: 15,
     question:
-      'Aggiungi uno specchio d’acqua con `FDx12SetPlanarReflection` + `FDx12PlanarReflectionRect` e attivi `FDx12SetBloom` + `FDx12SetVignette`. Perché conviene tenere `bloom` moderato e `vignette` discreta?',
+      'Stai aggiungendo una pozzanghera riflettente e post-processing in una scena notturna. Quale combinazione mantiene buona resa visiva e prestazioni GPU?',
     options: [
-      'Perché `FDx12SetVignette` disattiva automaticamente tutti i riflessi planari quando `strength > 0.2`',
-      'Perché `FDx12SetBloom` funziona solo se `FDx12SetVignette` è spento',
-      'Perché un bloom con soglia troppo bassa o intensità eccessiva brucia i dettagli chiari e i riflessi, mentre una vignettatura leggera guida l’occhio al centro senza oscurare l’HUD',
+      'Usare il piano riflettente globale sull’intero schermo con `blur` alto su più pannelli sovrapposti e disattivare il tone mapping con `PBE_TONEMAP_NONE`',
+      'Spegnere `FDx12SetBloom` e impostare `FDx12SetVignette` al massimo così solo le scritte `PBE_MATERIAL_UNLIT` si riflettono nella zona d’acqua creata con `FDx12PlanarReflectionAttach`',
+      'Delimitare l’acqua con `FDx12PlanarReflectionRect`, calibrare `FDx12SetBloom`/`FDx12SetVignette` e usare `PBE_TONEMAP_ACES`',
     ],
-    correctIndex: 2,
+    correctIndex: 2, // SHORTEST
     correctFeedback:
-      'Perfetto! Un bloom calibrato fa brillare solo neon, torce e proiettili; una vignettatura leggera aumenta l’atmosfera senza compromettere la leggibilità.',
+      'Perfetto! `FDx12PlanarReflectionRect` limita il calcolo alla sola zona d’acqua, `FDx12SetBloom` e `FDx12SetVignette` calibrati esaltano l’atmosfera e `PBE_TONEMAP_ACES` evita colori bruciati.',
     wrongHint:
-      'Pensa all’effetto visivo di una soglia bloom troppo bassa o di una vignettatura troppo forte sui dettagli della scena.',
+      'Controlla i consigli GPU della Lezione 15: quando l’acqua è circoscritta conviene delimitare il riflesso alla zona visibile e usare un Tone Mapping cinematografico.',
   },
   16: {
     lessonIndex: 16,
     question:
-      'Stai creando un effetto di parallasse multi-livello con `FDx12CameraParallax` per montagne lontane e nuvole. Che valore di fattore parallasse assegni allo sfondo più lontano rispetto al piano di gioco (`1.0`)?',
+      'Vuoi far orbitare uno scudo rettangolare attorno a una scritta compiendo circa 1 giro al secondo, e creare un widget desktop in cui i clic passano attraverso. Cosa usi?',
     options: [
-      'Un fattore minore di `1.0` (es. `0.2`–`0.4`), così lo sfondo scorre più lentamente della camera dando sensazione di grande distanza',
-      'Un fattore maggiore di `2.0` (es. `2.5`), così le montagne corrono più veloci del giocatore',
-      'Esattamente `0.0` per tutti gli strati, incluso il piano di gioco con le piattaforme',
+      'Passi velocità `6.28` rad/s a `FWorldOrbit` tra `PBE_WORLD_RECT` e `PBE_WORLD_TEXT`, e usi `PBE_OVERLAY` (che include `PBE_CLICKTHROUGH`)',
+      'Passi `360.0` gradi/s a `FWorldChainCreate` e nascondi la finestra con `FWindowClearTransparentRects`',
+      'Passi `1.0` giro/s a `FWorldOrbitStop` per mantenere attivo il satellite, e crei la finestra con `PBE_FIXED` sperando che `PBE_CLICKTHROUGH` lasci passare i clic verso il desktop sottostante',
     ],
-    correctIndex: 0,
+    correctIndex: 0, // MIDDLE
     correctFeedback:
-      'Esatto! Gli oggetti lontani scorrono più lentamente (`factor < 1.0`), il piano principale si muove a `1.0` e solo gli elementi in primissimo piano superano `1.0`.',
+      'Esatto! `FWorldOrbit` misura la velocità in radianti al secondo (`6.28` ≈ 1 giro completo/s) anche tra tipi diversi, mentre `PBE_OVERLAY` include `PBE_CLICKTHROUGH` per lasciar passare i clic.',
     wrongHint:
-      'Quando viaggi in auto, gli alberi vicini sfrecciano veloci mentre le montagne lontane si spostano piano (`factor < 1.0`).',
+      'Ricorda unità e preset della Lezione 16: `FWorldOrbit` usa radianti al secondo (`6.28` ≈ 1 giro/s) e `PBE_OVERLAY` combina trasparenza e `PBE_CLICKTHROUGH`.',
   },
   17: {
     lessonIndex: 17,
     question:
-      'Devi aggiornare 3.000 stelle o proiettili ogni frame. Perché `FRectDataBatchRange` / `FRectBatch` è drasticamente più veloce di un ciclo `for` su `FRectMove`?',
+      'Devi generare e aggiornare 5.000 piastrelle o stelle in blocco invece di eseguire 5.000 chiamate a `FRect`. Perché `FPackGrid` + `PackIds`/`PackFloats` + `FRectBatch` è così più veloce?',
     options: [
-      'Perché le funzioni Batch disattivano la verifica delle coordinate e saltano il rendering di metà oggetti',
-      'Perché riduce 3.000 attraversamenti Python→C (ctypes) a una singola chiamata nativa che aggiorna l’intero blocco in memoria contigua',
-      'Perché i Batch eseguono il codice Python direttamente sui core shader della GPU',
+      'Perché `FRectBatch` salta la creazione degli oggetti e aggiorna soltanto un fotogramma su due',
+      'Perché converte liste e griglie una volta in blocchi contigui pronti per il C e spedisce migliaia di entità al motore in un’unica chiamata nativa con `FRectBatch`/`FRectZBatch`',
+      'Perché `FPackGrid` sposta automaticamente tutte le piastrelle in `PBE_SPACE_HUD` e `PBE_BATCH_STAGGER` dimezza il numero di rettangoli disegnati ogni frame',
     ],
-    correctIndex: 1,
+    correctIndex: 1, // LONGEST
     correctFeedback:
-      'Perfetto! Il collo di bottiglia in Python è l’overhead per chiamata Python→DLL: un singolo Batch abbatte migliaia di chiamate a una sola transizione C.',
+      'Perfetto! Impacchettare i dati una volta in memoria contigua con `PBE_PACK` e `PBE_COMMON` e inviare tutto con `FRectBatch`/`FRectZBatch` abbatte migliaia di chiamate Python→C in un solo passaggio.',
     wrongHint:
-      'Pensa al costo di attraversare il confine Python → DLL 3.000 volte contro attraversarlo 1 volta sola.',
+      'Confronta 5.000 chiamate singole da Python al motore contro una singola chiamata nativa su dati già impacchettati in blocchi contigui.',
   },
   18: {
     lessonIndex: 18,
     question:
-      'Cosa rende le funzioni `MAX` (es. `RectMove`, `Dx12Draw`, `PackGrid`) diverse dai wrapper `NORMAL` (`FRectMove`, `FDx12Draw`, `FPackGrid`)?',
+      'Quando passi alla modalità MAX (es. `Rect`, `PackGridXY`, `RectBatchRangeXYFast` con buffer `NewFloats`/`NewColors`), cosa cambia rispetto alle funzioni `F*`?',
     options: [
-      'Le funzioni `MAX` disegnano a risoluzione 4K automatica mentre le `NORMAL` sono limitate a 720p',
-      'Le funzioni `MAX` sono solo per C++ e non possono essere importate da Python',
-      'Le `MAX` sono puntatori ctypes diretti alla DLL: zero overhead del wrapper Python, ma richiedono tutti i parametri posizionali C ABI senza valori di default né conversioni automatiche',
+      'Le funzioni MAX sono disponibili solo per immagini `FSprite`, aggiungono valori di default extra e obbligano a ricreare un nuovo buffer `NewFloats` a ogni singolo fotogramma del gioco',
+      'Le funzioni MAX attivano in automatico `FDx12SetOpaqueMode` e disabilitano tutte le collisioni del gioco per guadagnare velocità anche con soli 20 rettangoli',
+      'Sono puntatori C diretti senza wrapper né default: riusano buffer `New*` azzerando l’overhead Python',
     ],
-    correctIndex: 2,
+    correctIndex: 2, // SHORTEST
     correctFeedback:
-      'Esatto! Entrambe chiamano esattamente la stessa funzione C dentro la DLL: `NORMAL` offre default e comodità Python, `MAX` elimina il wrapper nei punti critici.',
+      'Esatto! La corsia MAX espone direttamente i puntatori C senza wrapper Python né argomenti di default, lavorando su buffer riutilizzabili allocati una volta sola con `New*`.',
     wrongHint:
-      'Confronta i due strati: wrapper Python (`F*`, con default) vs puntatore ctypes diretto alla DLL (`MAX`, argomenti posizionali C ABI).',
+      'Rileggi la Lezione 18: confronta la comodità dei wrapper `F*` con la chiamata C diretta su buffer riutilizzabili `New*` della modalità MAX.',
   },
   19: {
     lessonIndex: 19,
     question:
-      'Stai usando `PBE_PACK` (`PackGridXY` + `NewXY`) e un buffer `Borrow*` (`FRectBorrowRangeXYC`) in un loop a 144 FPS. Quale regola di sicurezza sulla memoria devi rispettare?',
+      'Abiliti `FDx12SetProfiling(dx, 1)` e con `FDx12ProfileNs` vedi che il tempo più alto è in `PBE_PROFILE_GPU`. Quale intervento tra le leve hardware di PyBitEngine attacca direttamente quel collo di bottiglia?',
     options: [
-      'Riutilizzare lo stesso buffer `NewXY` fuori dal loop per evitare allocazioni per-frame, e consumare subito qualsiasi puntatore `Borrow*` entro lo stesso frame senza conservarlo tra iterazioni',
-      'Allocare un nuovo buffer `NewXY` a ogni fotogramma e salvare il puntatore `Borrow*` in una lista globale per i frame successivi',
-      'Chiamare `FDx12Free(dx)` dopo ogni `PackGridXY` per svuotare la cache CPU',
+      'Aumentare `FDx12SetMaxFrameLatency` a `1` e aggiungere una Spatial Hash Grid per saltare `FDx12Draw`',
+      'Disattivare `PackOffsetXY` e tornare a creare nuovi rettangoli in Python a ogni fotogramma così il garbage collector riduce l’utilizzo della memoria video durante il rendering',
+      'Ridurre banda VRAM con `PBE_RECT_GPU_XY_RGBA8_SOA` (12 byte) e attivare `FDx12SetOpaqueMode(dx, 1)` senza trasparenze',
     ],
-    correctIndex: 0,
+    correctIndex: 2, // MIDDLE
     correctFeedback:
-      'Eccellente! I buffer `New*` si allocano una volta prima del loop e si riutilizzano in-place; i puntatori `Borrow*` sono scratch interni da consumare subito.',
+      'Eccellente! Quando il profiler indica un collo di bottiglia su `PBE_PROFILE_GPU`, agisci su banda VRAM (`PBE_RECT_GPU_XY_RGBA8_SOA`), alpha blending (`FDx12SetOpaqueMode`), ombre e riflessi.',
     wrongHint:
-      'Ricorda le due regole della Lezione 19: zero allocazioni dentro il loop e nessuna memorizzazione a lungo termine dei puntatori `Borrow*`.',
+      'Controlla la distinzione della Lezione 19 tra `PBE_PROFILE_SCENE` (CPU/Python), `PBE_PROFILE_GPU` (banda e pixel su scheda video) e `PBE_PROFILE_PRESENT` (attesa monitor).',
   },
   20: {
     lessonIndex: 20,
     question:
-      'Quando diagnostichi un problema con i codici di ritorno C di PyBitEngine, quale trappola devi sempre ricordare tra `PBE_RECT` (`FRect`) e `PBE_DX12` (`FDx12SetBloom`)?',
+      'Mentre esegui il debug finale prima del rilascio, quale affermazione su codici errore, diagnostica e chiusura pulita è interamente corretta?',
     options: [
-      'Entrambi restituiscono `True`/`False` e sollevano automaticamente `RuntimeError` su qualsiasi errore',
-      'Entrambi usano `0` per successo e numeri positivi per errore',
-      '`PBE_RECT` restituisce `0` (`PBE_OK`) per successo e negativi su errore (`-2` duplicato, `-3` non trovato), mentre le API booleane `PBE_DX12` restituiscono `1` per successo e `0` per errore',
+      'Tutte le funzioni di ogni modulo restituiscono `True` o `False` e `FDx12Free` chiude anche l’audio',
+      'Le chiamate `PBE_RECT` segnalano successo con `1` mentre `FDx12LastError` e `FEventLastError` servono solo dopo aver chiamato `FDx12Free(dx)` a fine partita',
+      'Quasi tutte le NORMAL restituiscono `PBE_OK` (`0`) o negativi su errore (`PBE_ERR_DUPLICATE_ID`, `PBE_ERR_NOT_FOUND`); diagnostichi con `FDx12LastError`/`FEventLastError` e chiudi audio e sprite prima di `FDx12Free`',
     ],
-    correctIndex: 2,
+    correctIndex: 2, // LONGEST
     correctFeedback:
-      'Esatto! Conoscere la convenzione esatta di ogni modulo (`0 == PBE_OK` vs DX12 `1 == successo` vs Win32 `0 == ERROR_SUCCESS`) evita bug sottili nel debug.',
+      'Esatto! Conoscere i codici `PBE_OK`/`PBE_ERR_*`, interrogare `FDx12LastError` e `FEventLastError` e chiudere ordinatamente audio, sprite/GIF e infine `FDx12Free` previene bug e leak.',
     wrongHint:
-      'Confronta la convenzione C standard (`0 = PBE_OK`) con la convenzione booleana Win32/DX12 (`1 = OK`, `0 = FAIL`).',
+      'Rileggi la Lezione 20: codici negativi di errore (`PBE_OK = 0`), diagnostica tramite `FDx12LastError`/`FEventLastError` e ordine pulito di chiusura prima di `FDx12Free`.',
   },
 };

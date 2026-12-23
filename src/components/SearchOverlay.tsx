@@ -269,7 +269,7 @@ export function SearchOverlay({
               aria-label="Filtra per modulo"
               className="rounded-md border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-[#121a2a] px-2.5 py-1 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-sky-500"
             >
-              <option value="all">Tutti i 12 moduli</option>
+              <option value="all">Tutti i 13 moduli</option>
               {modules.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.id} ({m.counts.total})
@@ -407,7 +407,7 @@ export function SearchOverlay({
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                               <BookMarked className="h-3.5 w-3.5 shrink-0 text-cyan-700 dark:text-cyan-300" />
                               <span className="font-mono text-sm font-semibold text-slate-900 dark:text-white">
-                                {term.term}
+                                <InlineMarkdown text={term.term} />
                               </span>
                               <span className="text-slate-400 dark:text-slate-600">·</span>
                               <span className={`font-mono text-xs ${catMeta.accentText}`}>
@@ -487,7 +487,9 @@ export function SearchOverlay({
                           </>
                         ) : null}
                       </div>
-                      <p className="mt-1 line-clamp-1 text-xs text-slate-600 dark:text-slate-400">{fn.description}</p>
+                      <p className="mt-1 line-clamp-1 text-xs text-slate-600 dark:text-slate-400">
+                        <InlineMarkdown text={fn.description} />
+                      </p>
                     </div>
                     {isActive ? (
                       <CornerDownLeft className="mt-1 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />

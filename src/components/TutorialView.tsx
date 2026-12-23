@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Compass,
+  FileCode2,
   Gamepad2,
   HelpCircle,
   Info,
@@ -24,8 +25,10 @@ import {
 } from '../data/roadmapData';
 import { TUTORIAL_LESSONS } from '../data/tutorialLessons';
 import { LESSON_QUIZZES } from '../data/lessonQuizzes';
+import { getGlossaryCounts, matchGlossaryTermsInTexts } from '../data/glossaryData';
 import { shuffleQuestionOptions } from '../utils/functionQuizEngine';
 import { GAME_PROJECTS, GameProjectId } from '../data/gameProjectsData';
+import { getOfficialExamplesForLesson } from '../data/officialExamplesData';
 import {
   LEVEL_UNLOCK_LESSON,
   ProgressionState,
@@ -50,6 +53,7 @@ interface TutorialViewProps {
   onOpenGlossary: () => void;
   onOpenGamesHub: () => void;
   onOpenGame: (gameId: GameProjectId) => void;
+  onOpenOfficialExample: (exampleId: string) => void;
   onOpenProgress: () => void;
   onUnlockAll: () => void;
 }
@@ -114,6 +118,7 @@ export function TutorialView({
   onOpenGlossary,
   onOpenGamesHub,
   onOpenGame,
+  onOpenOfficialExample,
   onOpenProgress,
   onUnlockAll,
 }: TutorialViewProps) {
@@ -125,6 +130,38 @@ export function TutorialView({
     () => (rawQuiz ? shuffleQuestionOptions(rawQuiz, `lesson:${safeIndex}:${quizSessionSalt}`) : undefined),
     [rawQuiz, safeIndex, quizSessionSalt]
   );
+
+  const [glossaryExpanded, setGlossaryExpanded] = useState<boolean>(true);
+
+  const lessonGlossaryTerms = useMemo(() => {
+    const texts: string[] = [
+      lesson.title,
+      lesson.summary,
+      lesson.prerequisiteText,
+      ...lesson.introducedFunctions,
+    ];
+    for (const block of lesson.blocks) {
+      if (block.type === 'heading' || block.type === 'paragraph') {
+        texts.push(block.text);
+      } else if (block.type === 'list') {
+        texts.push(...block.items);
+      } else if (block.type === 'code') {
+        texts.push(block.code);
+      } else if (block.type === 'compare') {
+        for (const item of block.items) {
+          texts.push(item.title, item.text);
+        }
+      } else if (block.type === 'callout') {
+        texts.push(block.title, block.text);
+      }
+    }
+    const matched = matchGlossaryTermsInTexts(texts, 12);
+    const visible = isCloudSignedIn
+      ? matched
+      : matched.filter((term) => term.access === 'base');
+    return visible.slice(0, 6);
+  }, [lesson, isCloudSignedIn]);
+  const totalGlossaryCount = useMemo(() => getGlossaryCounts().total, []);
   const lessonDiffMeta = DIFFICULTY_META[lesson.level];
   const prevLesson = safeIndex > 0 ? TUTORIAL_LESSONS[safeIndex - 1] : null;
   const nextLesson =
@@ -164,6 +201,11 @@ export function TutorialView({
   );
 
   const unlockedGameHighlight = unlockedHighlights.find((h) => h.gameId);
+
+  const relatedOfficialExamples = useMemo(
+    () => getOfficialExamplesForLesson(safeIndex),
+    [safeIndex]
+  );
 
   const handleChooseOption = (idx: number) => {
     setSelectedOption(idx);
@@ -377,14 +419,16 @@ export function TutorialView({
                   {lesson.title}
                 </h1>
 
-                <p className="text-[15px] leading-relaxed text-slate-700 dark:text-slate-300">{lesson.summary}</p>
+                <p className="text-[15px] leading-relaxed text-slate-700 dark:text-slate-300">
+                  <InlineMarkdown text={lesson.summary} />
+                </p>
 
                 {/* Clear beginner prerequisite line */}
                 <div className="rounded-lg border border-slate-200/90 dark:border-slate-800/80 bg-white dark:bg-[#0b111d] px-3.5 py-2.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
                   <strong className="font-semibold text-slate-900 dark:text-slate-100">
                     Cosa ti serve sapere prima:
                   </strong>{' '}
-                  {lesson.prerequisiteText}
+                  <InlineMarkdown text={lesson.prerequisiteText} />
                 </div>
 
                 {/* Only the exact functions introduced in THIS lesson */}
@@ -416,7 +460,7 @@ export function TutorialView({
                   if (block.type === 'heading') {
                     return (
                       <h2 key={idx} className="pt-2 text-lg font-semibold text-slate-900 dark:text-white">
-                        {block.text}
+                        <InlineMarkdown text={block.text} />
                       </h2>
                     );
                   }
@@ -456,7 +500,7 @@ export function TutorialView({
                             className="rounded-lg border border-slate-200 dark:border-slate-800/90 bg-slate-100/80 dark:bg-[#0e1420] p-4 space-y-1.5"
                           >
                             <h3 className="font-mono text-sm font-semibold text-sky-700 dark:text-sky-300">
-                              {item.title}
+                              <InlineMarkdown text={item.title} />
                             </h3>
                             <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
                               <InlineMarkdown text={item.text} />
@@ -483,7 +527,9 @@ export function TutorialView({
                           <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
                         )}
                         <div className="space-y-1 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-                          <div className="font-semibold text-slate-900 dark:text-white">{block.title}</div>
+                          <div className="font-semibold text-slate-900 dark:text-white">
+                            <InlineMarkdown text={block.title} />
+                          </div>
                           <p>
                             <InlineMarkdown text={block.text} />
                           </p>
@@ -494,6 +540,67 @@ export function TutorialView({
                   return null;
                 })}
               </div>
+
+              {/* Contextual Beginner Glossary ("Parole tecniche di questa lezione") */}
+              {lessonGlossaryTerms.length > 0 && (
+                <section
+                  className="rounded-xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0b111d] p-4 sm:p-5 space-y-3"
+                  data-testid="tutorial-lesson-glossary"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setGlossaryExpanded((v) => !v)}
+                      className="inline-flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white hover:text-sky-700 dark:hover:text-sky-300 cursor-pointer"
+                    >
+                      <BookMarked className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+                      <span>
+                        Parole tecniche spiegate in questa lezione ({lessonGlossaryTerms.length})
+                      </span>
+                    </button>
+
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={onOpenGlossary}
+                        className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-sky-700 dark:text-sky-300 hover:underline cursor-pointer"
+                      >
+                        <span>Glossario completo ({totalGlossaryCount})</span>
+                        <ArrowUpRight className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setGlossaryExpanded((v) => !v)}
+                        className="text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                      >
+                        {glossaryExpanded ? 'Comprimi' : 'Espandi'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {glossaryExpanded && (
+                    <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
+                      {lessonGlossaryTerms.map((term) => (
+                        <div
+                          key={term.id}
+                          className="rounded-lg border border-slate-200/90 dark:border-slate-800 bg-slate-50/75 dark:bg-[#080d17] p-3.5 space-y-1.5"
+                        >
+                          <div className="text-xs font-bold text-slate-900 dark:text-white">
+                            {term.term}
+                          </div>
+                          <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                            <InlineMarkdown text={term.simpleMeaning} />
+                          </p>
+                          <p className="text-[11px] leading-relaxed text-sky-800 dark:text-sky-300">
+                            <strong>In PyBitEngine:</strong>{' '}
+                            <InlineMarkdown text={term.inPyBitEngine} />
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
 
               {/* Personal Study Notes for this Lesson (Account-Only Perk) */}
               <section className="rounded-xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0b111d] p-4 space-y-3">
@@ -562,7 +669,49 @@ export function TutorialView({
                 )}
               </section>
 
-              {/* Interactive Micro-Verification Check (Quiz unlocked for Google Account) */}
+              {/* Related Official Annotated Examples in Palestra (Account Google Perk) */}
+              {relatedOfficialExamples.length > 0 && (
+                <section className="rounded-xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0b111d] p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-slate-100">
+                      <FileCode2 className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
+                      <span>
+                        Esempi ufficiali collegati ({relatedOfficialExamples.length}) · Spiegati riga per riga
+                      </span>
+                    </div>
+                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                      {!isCloudSignedIn && <Lock className="h-3 w-3" />}
+                      <span>
+                        {isCloudSignedIn
+                          ? 'Sbloccati in Palestra'
+                          : 'Esclusivi Palestra · Account Google'}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {relatedOfficialExamples.map((ex) => (
+                      <button
+                        key={ex.id}
+                        type="button"
+                        onClick={() => onOpenOfficialExample(ex.id)}
+                        className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080d17] px-3 py-2 text-left transition-colors hover:border-sky-400 dark:hover:border-sky-500/50 cursor-pointer"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
+                            {ex.title}
+                          </div>
+                          <div className="truncate font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                            {ex.fileName} · {ex.totalLines} righe
+                          </div>
+                        </div>
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" />
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* Interactive Micro-Verification Check (always accessible, even without login) */}
               {quiz && (
                 <section
                   id="lesson-quiz"
@@ -581,114 +730,62 @@ export function TutorialView({
                             Lezione {String(lesson.index).padStart(2, '0')} completata
                           </span>
                         </>
-                      ) : isCloudSignedIn ? (
+                      ) : (
                         <>
                           <Sparkles className="h-4 w-4 text-sky-600 dark:text-sky-400" />
                           <span className="text-sky-700 dark:text-sky-300">
-                            Verifica rapida (Quiz Account) · Sblocca il passo successivo
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <CheckCircle2 className="h-4 w-4 text-sky-600 dark:text-sky-400" />
-                          <span className="text-sky-700 dark:text-sky-300">
-                            Completa la lezione · Sblocca il passo successivo
+                            Verifica rapida (Quiz di fine lezione) · Sblocca il passo successivo
                           </span>
                         </>
                       )}
                     </div>
                   </div>
 
-                  {isCloudSignedIn ? (
-                    <>
-                      <p className="text-sm font-semibold leading-relaxed text-slate-900 dark:text-white sm:text-[15px]">
-                        <InlineMarkdown text={quiz.question} />
-                      </p>
+                  <p className="text-sm font-semibold leading-relaxed text-slate-900 dark:text-white sm:text-[15px]">
+                    <InlineMarkdown text={quiz.question} />
+                  </p>
 
-                      <div className="space-y-2">
-                        {quiz.options.map((opt, idx) => {
-                          const isPicked = selectedOption === idx;
-                          const isCorrect = idx === quiz.correctIndex;
-                          const showAsCorrect = isCorrect && (isCompleted || isPicked);
-                          const showAsWrong = isPicked && !isCorrect;
+                  <div className="space-y-2">
+                    {quiz.options.map((opt, idx) => {
+                      const isPicked = selectedOption === idx;
+                      const isCorrect = idx === quiz.correctIndex;
+                      const showAsCorrect = isCorrect && (isCompleted || isPicked);
+                      const showAsWrong = isPicked && !isCorrect;
 
-                          return (
-                            <button
-                              key={opt}
-                              type="button"
-                              onClick={() => handleChooseOption(idx)}
-                              className={`flex w-full items-start gap-3 rounded-lg border px-3.5 py-2.5 text-left text-xs leading-relaxed transition-colors cursor-pointer sm:text-sm ${
-                                showAsCorrect
-                                  ? 'border-emerald-500/60 bg-emerald-100/70 dark:bg-emerald-500/15 text-emerald-950 dark:text-emerald-100'
-                                  : showAsWrong
-                                    ? 'border-amber-500/60 bg-amber-100/70 dark:bg-amber-500/12 text-amber-950 dark:text-amber-100'
-                                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#080d17] text-slate-800 dark:text-slate-200 hover:border-sky-400 dark:hover:border-sky-500/45 hover:bg-sky-50/70 dark:hover:bg-[#0e1728]'
-                              }`}
-                            >
-                              <span className="mt-0.5 font-mono text-xs font-bold text-slate-500 dark:text-slate-400">
-                                {String.fromCharCode(65 + idx)}.
-                              </span>
-                              <span className="flex-1">
-                                <InlineMarkdown text={opt} />
-                              </span>
-                              {showAsCorrect && (
-                                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {selectedOption !== null && selectedOption !== quiz.correctIndex && (
-                        <div className="flex items-start gap-2.5 rounded-lg border border-amber-300 dark:border-amber-500/35 bg-amber-50 dark:bg-amber-500/8 px-3.5 py-2.5 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
-                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                          <span>
-                            <strong className="font-semibold text-amber-950 dark:text-amber-100">Riprova:</strong>{' '}
-                            <InlineMarkdown text={quiz.wrongHint} />
-                          </span>
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <div className="space-y-3">
-                      {!isCompleted && (
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <p className="text-sm text-slate-700 dark:text-slate-300">
-                            Hai letto tutta la Lezione {String(lesson.index).padStart(2, '0')}?
-                            Segnala come completata per proseguire nel percorso.
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => onCompleteLesson(safeIndex)}
-                            className="inline-flex shrink-0 items-center gap-2 rounded-md bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-emerald-400 cursor-pointer"
-                          >
-                            <CheckCircle2 className="h-4 w-4" />
-                            <span>Segna lezione come completata</span>
-                          </button>
-                        </div>
-                      )}
-
-                      <div className="flex flex-col gap-3 rounded-lg border border-sky-200 dark:border-sky-500/30 bg-white/90 dark:bg-[#080d17] p-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-700 dark:text-sky-300">
-                            <Sparkles className="h-3.5 w-3.5" />
-                            <span>Vantaggio Account Google · Quiz di verifica interattivo</span>
-                          </div>
-                          <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                            Accedi con Google per mettere alla prova quello che hai imparato con il
-                            quiz interattivo di questa lezione, la Palestra Pro C, le API Preferite e
-                            gli appunti personali.
-                          </p>
-                        </div>
+                      return (
                         <button
+                          key={opt}
                           type="button"
-                          onClick={onOpenProgress}
-                          className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-md border border-sky-300 dark:border-sky-500/40 bg-sky-50 dark:bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-800 dark:text-sky-200 transition-colors hover:bg-sky-100 dark:hover:bg-sky-500/25 cursor-pointer sm:self-center"
+                          onClick={() => handleChooseOption(idx)}
+                          className={`flex w-full items-start gap-3 rounded-lg border px-3.5 py-2.5 text-left text-xs leading-relaxed transition-colors cursor-pointer sm:text-sm ${
+                            showAsCorrect
+                              ? 'border-emerald-500/60 bg-emerald-100/70 dark:bg-emerald-500/15 text-emerald-950 dark:text-emerald-100'
+                              : showAsWrong
+                                ? 'border-amber-500/60 bg-amber-100/70 dark:bg-amber-500/12 text-amber-950 dark:text-amber-100'
+                                : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#080d17] text-slate-800 dark:text-slate-200 hover:border-sky-400 dark:hover:border-sky-500/45 hover:bg-sky-50/70 dark:hover:bg-[#0e1728]'
+                          }`}
                         >
-                          <Lock className="h-3.5 w-3.5" />
-                          <span>Sblocca con Account</span>
+                          <span className="mt-0.5 font-mono text-xs font-bold text-slate-500 dark:text-slate-400">
+                            {String.fromCharCode(65 + idx)}.
+                          </span>
+                          <span className="flex-1">
+                            <InlineMarkdown text={opt} />
+                          </span>
+                          {showAsCorrect && (
+                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                          )}
                         </button>
-                      </div>
+                      );
+                    })}
+                  </div>
+
+                  {selectedOption !== null && selectedOption !== quiz.correctIndex && (
+                    <div className="flex items-start gap-2.5 rounded-lg border border-amber-300 dark:border-amber-500/35 bg-amber-50 dark:bg-amber-500/8 px-3.5 py-2.5 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                      <span>
+                        <strong className="font-semibold text-amber-950 dark:text-amber-100">Riprova:</strong>{' '}
+                        <InlineMarkdown text={quiz.wrongHint} />
+                      </span>
                     </div>
                   )}
 

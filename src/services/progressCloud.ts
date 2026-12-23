@@ -12,7 +12,13 @@ import {
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
-import { OperationType, auth, db, handleFirestoreError } from '../firebase';
+import {
+  OperationType,
+  auth,
+  db,
+  handleFirestoreError,
+  isFirestoreOfflineError,
+} from '../firebase';
 import {
   ProgressionState,
   normalizeProgression,
@@ -25,6 +31,13 @@ import {
 const COLLECTION_NAME = 'userProgress';
 const UID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
 
+export class CloudOfflineError extends Error {
+  constructor(message = 'Client is currently offline.') {
+    super(message);
+    this.name = 'CloudOfflineError';
+  }
+}
+
 export type CloudSyncablePerks = Pick<
   AccountPerksState,
   'bookmarkedApis' | 'quizBestScore' | 'quizSessionsCompleted'
@@ -34,12 +47,23 @@ export interface CloudProgressLoadResult {
   exists: boolean;
   state: ProgressionState | null;
   perks: CloudSyncablePerks | null;
+  offline?: boolean;
 }
 
 function assertValidUid(uid: string): void {
   if (!UID_REGEX.test(uid)) {
     throw new Error('Invalid user identifier for cloud progress sync.');
   }
+}
+
+function isBrowserOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }
 
 export function subscribeAuthState(
@@ -61,41 +85,60 @@ export async function signOutFromGoogle(): Promise<void> {
 
 /**
  * Fetches the authenticated user's single progress document via one-time getDoc.
- * Never lists or scans collections.
+ * Never lists or scans collections. Retries briefly on transient offline/unavailable
+ * transport hiccups before falling back cleanly to local storage.
  */
 export async function loadCloudProgress(
   uid: string
 ): Promise<CloudProgressLoadResult> {
   assertValidUid(uid);
-  const path = `${COLLECTION_NAME}/${uid}`;
-  try {
-    const ref = doc(db, COLLECTION_NAME, uid);
-    const snap = await getDoc(ref);
-    if (!snap.exists()) {
-      return { exists: false, state: null, perks: null };
-    }
-    const raw = snap.data();
-    const cleanPerks = normalizeAccountPerks({
-      bookmarkedApis: raw.bookmarkedApis,
-      quizBestScore: raw.quizBestScore,
-      quizSessionsCompleted: raw.quizSessionsCompleted,
-    });
-    return {
-      exists: true,
-      state: normalizeProgression({
-        completedLessons: raw.completedLessons,
-        completedGames: raw.completedGames,
-        unlockAll: raw.unlockAll,
-      }),
-      perks: {
-        bookmarkedApis: cleanPerks.bookmarkedApis,
-        quizBestScore: cleanPerks.quizBestScore,
-        quizSessionsCompleted: cleanPerks.quizSessionsCompleted,
-      },
-    };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, path);
+  if (isBrowserOffline()) {
+    return { exists: false, state: null, perks: null, offline: true };
   }
+
+  const path = `${COLLECTION_NAME}/${uid}`;
+  const ref = doc(db, COLLECTION_NAME, uid);
+  const retryDelaysMs = [700, 1500];
+
+  for (let attempt = 0; attempt <= retryDelaysMs.length; attempt += 1) {
+    try {
+      const snap = await getDoc(ref);
+      if (!snap.exists()) {
+        return { exists: false, state: null, perks: null, offline: false };
+      }
+      const raw = snap.data();
+      const cleanPerks = normalizeAccountPerks({
+        bookmarkedApis: raw.bookmarkedApis,
+        quizBestScore: raw.quizBestScore,
+        quizSessionsCompleted: raw.quizSessionsCompleted,
+      });
+      return {
+        exists: true,
+        offline: false,
+        state: normalizeProgression({
+          completedLessons: raw.completedLessons,
+          completedGames: raw.completedGames,
+          unlockAll: raw.unlockAll,
+        }),
+        perks: {
+          bookmarkedApis: cleanPerks.bookmarkedApis,
+          quizBestScore: cleanPerks.quizBestScore,
+          quizSessionsCompleted: cleanPerks.quizSessionsCompleted,
+        },
+      };
+    } catch (error) {
+      if (isFirestoreOfflineError(error)) {
+        if (attempt < retryDelaysMs.length && !isBrowserOffline()) {
+          await delay(retryDelaysMs[attempt]);
+          continue;
+        }
+        return { exists: false, state: null, perks: null, offline: true };
+      }
+      handleFirestoreError(error, OperationType.GET, path);
+    }
+  }
+
+  return { exists: false, state: null, perks: null, offline: true };
 }
 
 /**
@@ -110,6 +153,10 @@ export async function saveCloudProgress(
   perks?: CloudSyncablePerks
 ): Promise<void> {
   assertValidUid(uid);
+  if (isBrowserOffline()) {
+    throw new CloudOfflineError();
+  }
+
   const clean = normalizeProgression(state);
   const cleanPerks = perks ? normalizeAccountPerks(perks) : null;
   const perksFields = cleanPerks
@@ -122,24 +169,19 @@ export async function saveCloudProgress(
   const path = `${COLLECTION_NAME}/${uid}`;
   const ref = doc(db, COLLECTION_NAME, uid);
 
-  if (!docAlreadyExists) {
-    try {
-      await setDoc(ref, {
-        uid,
-        completedLessons: clean.completedLessons,
-        completedGames: clean.completedGames,
-        unlockAll: clean.unlockAll,
-        ...perksFields,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      return;
-    } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, path);
-    }
-  }
+  const writeCreate = async (): Promise<void> => {
+    await setDoc(ref, {
+      uid,
+      completedLessons: clean.completedLessons,
+      completedGames: clean.completedGames,
+      unlockAll: clean.unlockAll,
+      ...perksFields,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  };
 
-  try {
+  const writeUpdate = async (): Promise<void> => {
     await updateDoc(ref, {
       completedLessons: clean.completedLessons,
       completedGames: clean.completedGames,
@@ -147,21 +189,59 @@ export async function saveCloudProgress(
       ...perksFields,
       updatedAt: serverTimestamp(),
     });
+  };
+
+  if (!docAlreadyExists) {
+    try {
+      await writeCreate();
+      return;
+    } catch (error) {
+      if (isFirestoreOfflineError(error)) {
+        if (!isBrowserOffline()) {
+          await delay(900);
+          try {
+            await writeCreate();
+            return;
+          } catch (retryErr) {
+            if (isFirestoreOfflineError(retryErr)) {
+              throw new CloudOfflineError();
+            }
+            handleFirestoreError(retryErr, OperationType.CREATE, path);
+          }
+        }
+        throw new CloudOfflineError();
+      }
+      handleFirestoreError(error, OperationType.CREATE, path);
+    }
+  }
+
+  try {
+    await writeUpdate();
   } catch (error) {
+    if (isFirestoreOfflineError(error)) {
+      if (!isBrowserOffline()) {
+        await delay(900);
+        try {
+          await writeUpdate();
+          return;
+        } catch (retryErr) {
+          if (isFirestoreOfflineError(retryErr)) {
+            throw new CloudOfflineError();
+          }
+          handleFirestoreError(retryErr, OperationType.UPDATE, path);
+        }
+      }
+      throw new CloudOfflineError();
+    }
     const message = error instanceof Error ? error.message : String(error);
     if (message.includes('No document to update') || message.includes('not-found')) {
       try {
-        await setDoc(ref, {
-          uid,
-          completedLessons: clean.completedLessons,
-          completedGames: clean.completedGames,
-          unlockAll: clean.unlockAll,
-          ...perksFields,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
+        await writeCreate();
         return;
       } catch (createErr) {
+        if (isFirestoreOfflineError(createErr)) {
+          throw new CloudOfflineError();
+        }
         handleFirestoreError(createErr, OperationType.CREATE, path);
       }
     }

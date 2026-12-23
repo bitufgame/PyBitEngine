@@ -35,6 +35,7 @@ import {
   isFunctionUnlocked,
 } from '../utils/progressionUnlock';
 import { LockedGateCard } from './LockedGateCard';
+import { InlineMarkdown } from './InlineMarkdown';
 
 const STORAGE_KEY = 'pbe_roadmap_completed_v1';
 
@@ -530,14 +531,14 @@ export function RoadmapView({
                                   </h3>
 
                                   <p className="max-w-3xl text-xs leading-relaxed text-slate-700 dark:text-slate-300 sm:text-[13px]">
-                                    {stage.summary}
+                                    <InlineMarkdown text={stage.summary} />
                                   </p>
 
                                   <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                                     <strong className="font-semibold text-slate-800 dark:text-slate-200">
                                       Cosa impari:
                                     </strong>{' '}
-                                    {stage.whatYouLearn}
+                                    <InlineMarkdown text={stage.whatYouLearn} />
                                   </p>
                                 </div>
                               </div>
@@ -595,7 +596,7 @@ export function RoadmapView({
                                       )}
                                     </div>
                                     <p className="line-clamp-1 text-[11.5px] text-slate-600 dark:text-slate-400">
-                                      {fn.description}
+                                      <InlineMarkdown text={fn.description} />
                                     </p>
                                     <div className="flex flex-wrap items-center gap-x-1.5 text-[10.5px] font-mono text-slate-500 dark:text-slate-500">
                                       <span className="text-slate-700 dark:text-slate-300">{fn.module}</span>
@@ -685,7 +686,7 @@ export function RoadmapView({
               <div className="sticky top-20 space-y-2">
                 <div className="flex items-center justify-between px-2 pb-1">
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                    12 Moduli (Facile → Difficile)
+                    {modules.length} Moduli (Facile → Difficile)
                   </span>
                   <span className="font-mono text-xs text-slate-500 dark:text-slate-500 tabular-nums">
                     {allFunctions.length}
@@ -931,7 +932,7 @@ export function RoadmapView({
                                     )}
                                   </div>
                                   <p className="line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                                    {fn.description}
+                                    <InlineMarkdown text={fn.description} />
                                   </p>
                                   <div className="flex flex-wrap items-center gap-x-2 text-[11px] font-mono text-slate-500 dark:text-slate-500">
                                     <span className={laneMeta.accentText}>

@@ -65,7 +65,10 @@ export function getReturnConvention(fn: Pick<PbeFunction, 'name' | 'module' | 't
     };
   }
 
-  if (rd.includes('ERROR_SUCCESS') || errs.includes('ERROR_SUCCESS')) {
+  if (
+    rt !== 'int | None' &&
+    (rd.includes('ERROR_SUCCESS') || errs.includes('ERROR_SUCCESS'))
+  ) {
     return {
       id: 'win32_error_0',
       label: 'Win32 (0 = OK, >0 = errore)',
@@ -91,13 +94,18 @@ export function getReturnConvention(fn: Pick<PbeFunction, 'name' | 'module' | 't
 
   if (
     rd.includes('convenzione booleana C') ||
+    rd.includes('Predicato C:') ||
     (fn.tier === 'MAX' &&
       (fn.name.endsWith('Exists') ||
         fn.name.endsWith('HitTest') ||
         fn.name.endsWith('Intersects') ||
         fn.name.endsWith('IsPlaying') ||
+        fn.name.endsWith('IsPaused') ||
         fn.name.endsWith('IsActive') ||
         fn.name.endsWith('IsNone') ||
+        fn.name.endsWith('IsHovered') ||
+        fn.name.endsWith('IsLost') ||
+        fn.name.endsWith('IsDeviceLost') ||
         fn.name === 'Dx12Alive' ||
         fn.name === 'Dx12PollEvents'))
   ) {
@@ -109,7 +117,7 @@ export function getReturnConvention(fn: Pick<PbeFunction, 'name' | 'module' | 't
     };
   }
 
-  if (rd.includes('ID uint64 > 0')) {
+  if (rd.includes('ID uint64 > 0') || rd.includes('ID `uint64 > 0`')) {
     return {
       id: 'event_id',
       label: 'ID evento (>0 = OK, 0 = errore)',
@@ -127,7 +135,12 @@ export function getReturnConvention(fn: Pick<PbeFunction, 'name' | 'module' | 't
     };
   }
 
-  if (rd.includes('0 (PBE_OK)') || rd.includes('0 (PBE_EV_OK)')) {
+  if (
+    rd.includes('0 (PBE_OK)') ||
+    rd.includes('0 (PBE_EV_OK)') ||
+    rd.includes('`0` (`PBE_OK`)') ||
+    rd.includes('`0` (`PBE_EV_OK`)')
+  ) {
     return {
       id: 'pbe_ok_0',
       label: 'PBE (0 = OK, <0 = PBE_ERR)',

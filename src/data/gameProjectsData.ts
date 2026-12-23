@@ -469,11 +469,11 @@ FDx12Free(dx)`,
       question:
         'Nel Gioco 1, perché colleghiamo `STAR_ID` e `ENEMY_ID` come primo argomento in `FRectCollider(..., PLAYER_ID, ...)` con `color=PLAYER_COLOR` e richiamiamo `aggiorna_movimento()` quando prendiamo una stella?',
       options: [
-        'Perché ogni ID sorgente possiede un solo slot collider (usando `PLAYER_ID` come sorgente la seconda registrazione sovrascriverebbe la prima), `color=` preserva il colore del giocatore e `aggiorna_movimento()` ripristina subito la corsa dopo l’urto',
-        'Perché `FRectCollider` richiede che il primo argomento sia sempre un oggetto fermo o gestito da `FRectFollow`, altrimenti restituisce `-5` (`PBE_ERR_INVALID_ARG`)',
-        'Perché passare `PLAYER_ID` come secondo argomento disattiva automaticamente la pausa su `WINDOW_INACTIVE` e mantiene la stella centrata',
+        'Ogni ID sorgente ha un solo slot collider; `color=` preserva il colore e `aggiorna_movimento()` riprende la corsa',
+        'Perché `FRectCollider` richiede che il primo argomento sia un’entità ferma oppure guidata da `FRectFollow`, altrimenti `FDx12Loop` ignora del tutto la collisione con il bersaglio',
+        'Perché passare `PLAYER_ID` come secondo argomento evita che `WINDOW_INACTIVE` cancelli il collider e permette a `FRectMove` di riposizionare la stella senza usare `FRectMoving`',
       ],
-      correctIndex: 0,
+      correctIndex: 0, // SHORTEST
       correctFeedback:
         'Esatto! Gioco 1 completato! Ora sei pronto per proseguire fino alla Lezione 11 e sbloccare il Gioco 2 (Medio)!',
       wrongHint:
@@ -996,11 +996,11 @@ FDx12Free(dx)`,
       question:
         'Nel Gioco 2, perché aggiorniamo sia lo zoom della Camera sia la posizione/dimensione dei testi HUD (`FTextSize`, `FTextBounds`, `FTextMove`) dentro `WINDOW_RESIZE`?',
       options: [
-        'Perché `FDx12CameraZoom` modifica solo l’asse X della finestra e richiede `FTextSize` per riallineare l’aspect ratio verticale',
-        'Perché i testi creati con `FTextCounter` si azzerano al ridimensionamento se non vengono spostati dentro `WINDOW_RESIZE`',
-        'Perché `FDx12CameraZoom` scala esclusivamente il mondo (`PBE_SPACE_WORLD`), mentre i testi in `PBE_SPACE_HUD` lavorano in pixel client reali e vanno riscalati e ricentrati al cambio risoluzione o F11',
+        'Perché `FDx12CameraZoom` ricalcola soltanto la scala orizzontale della matrice di proiezione e richiede `FTextSize` e `FTextBounds` in `WINDOW_RESIZE` per riallineare l’aspect ratio verticale di tutta la scena',
+        'Perché `FTextCounter` si azzera su `WINDOW_RESIZE`',
+        'Perché `FDx12CameraZoom` scala solo `PBE_SPACE_WORLD`, mentre i testi `PBE_SPACE_HUD` usano pixel client reali e vanno riscalati/ricentrati',
       ],
-      correctIndex: 2,
+      correctIndex: 2, // MIDDLE
       correctFeedback:
         'Perfetto! Gioco 2 completato! Ora studia fino alla Lezione 17 per sbloccare il Gioco 3 (Difficile · 2.5D, Luci, Ombre, Riflessi & GPU Batch)!',
       wrongHint:
@@ -1465,11 +1465,11 @@ FDx12Free(dx)`,
       question:
         'Nel Gioco 3, perché spostiamo il pavimento Batch su `Z = -20` con `FRectZBatch(tile_ids, -20)` e usiamo `PBE_MATERIAL_UNLIT` + `Z` alto sull’HUD?',
       options: [
-        'Perché `FRectBatch` assegna di default `Z = +100` alle piastrelle e le renderebbe sempre davanti alla camera',
-        'Perché con Y-Sort attivo un pavimento a `Z = 0` si mescolerebbe con giocatore e ombre, mentre `PBE_MATERIAL_UNLIT` + `Z` alto mantiene l’HUD nitido, non oscurato dalle luci e sempre in primo piano',
-        'Perché `FDx12SetShadows` ignora automaticamente qualsiasi entità che abbia `Z = 0` e non sia marcata `UNLIT`',
+        'Perché `FRectBatch` assegna di default `Z = +100` alle piastrelle',
+        'Perché con Y-Sort attivo un pavimento a `Z = 0` si mescolerebbe con personaggi e ombre, mentre `PBE_MATERIAL_UNLIT` + `Z` alto mantiene l’HUD nitido e sempre in primo piano',
+        'Perché `FDx12SetShadows` ignora le entità con `Z = 0` se non sono marcate `UNLIT`',
       ],
-      correctIndex: 1,
+      correctIndex: 1, // LONGEST
       correctFeedback:
         'Straordinario! Hai completato tutti e 3 i giochi progressivi e padroneggi l’intero ciclo da 2D base fino a 2.5D, luci, ombre PCF, riflessi, orbite e GPU Batch!',
       wrongHint:

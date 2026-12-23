@@ -12,6 +12,7 @@ import {
   ROADMAP_STAGES,
 } from './roadmapData';
 import { EMPTY_PROGRESSION, getWorkflowLockStatus } from '../utils/progressionUnlock';
+import { getAllArenaQuestions } from '../utils/accountPerks';
 
 const CATALOG = catalogRaw as PbeCatalog;
 const FUNCTION_BY_NAME = new Map<string, PbeFunction>(
@@ -310,6 +311,122 @@ describe('Gradual Zero-Spoiler Progression Coherence (Tutorial + Roadmap + Workf
       !/\b18 lezioni\b/i.test(allTutorialText),
       'Tutorial lessons must not contain stale "18 lezioni" copy'
     );
+  });
+
+  it('guarantees every end-of-lesson quiz and game quiz is strictly on-topic and contains ZERO forward spoilers from subsequent lessons', () => {
+    const allConstNames = new Set(
+      CATALOG.modules.flatMap((m) => (m.constants ?? []).map((c) => c.name))
+    );
+    const fnNames = new Set(CATALOG.functions.map((f) => f.name));
+    const firstTaughtFn = new Map<string, number>();
+    const firstTaughtConst = new Map<string, number>();
+
+    for (const lesson of TUTORIAL_LESSONS) {
+      const blob = JSON.stringify(lesson);
+      for (const fn of CATALOG.functions) {
+        if (!firstTaughtFn.has(fn.name) && new RegExp(`\\b${fn.name}\\b`).test(blob)) {
+          firstTaughtFn.set(fn.name, lesson.index);
+        }
+      }
+      for (const cName of allConstNames) {
+        if (!firstTaughtConst.has(cName) && new RegExp(`\\b${cName}\\b`).test(blob)) {
+          firstTaughtConst.set(cName, lesson.index);
+        }
+      }
+    }
+
+    const extractCatalogTokens = (text: string): string[] => {
+      const tokens = new Set<string>();
+      for (const m of text.matchAll(/`([^`]+)`/g)) {
+        for (const id of m[1].matchAll(/\b[A-Za-z_][A-Za-z0-9_]*\b/g)) {
+          tokens.add(id[0]);
+        }
+      }
+      for (const m of text.matchAll(
+        /\b(?:F[A-Z][A-Za-z0-9_]*|Pack[A-Z][A-Za-z0-9_]*|New[A-Z][A-Za-z0-9_]*|Rect[A-Z][A-Za-z0-9_]*|Dx12[A-Z][A-Za-z0-9_]*|Window[A-Z][A-Za-z0-9_]*|Sprite[A-Z][A-Za-z0-9_]*|Text[A-Z][A-Za-z0-9_]*|Line[A-Z][A-Za-z0-9_]*|Audio[A-Z][A-Za-z0-9_]*|MediaGif[A-Z][A-Za-z0-9_]*|World[A-Z][A-Za-z0-9_]*|(?:PBE|RECT|SPRITE|EVENT|MOUSE|WINDOW|KEY|WS)_[A-Z0-9_]+)\b/g
+      )) {
+        tokens.add(m[0]);
+      }
+      return [...tokens];
+    };
+
+    const forbiddenInEarlyQuizzes = [
+      /\bFDx12SetMaxFrameLatency\b/,
+      /\bRectBatchRangeXYFast\b/,
+      /\bPBE_OVERLAY\b/,
+      /\bHWND\b/,
+      /\bctypes\b/,
+    ];
+
+    for (const lesson of TUTORIAL_LESSONS) {
+      const i = lesson.index;
+      const q = LESSON_QUIZZES[i];
+      assert.ok(q, `Missing quiz for lesson ${i}`);
+      const fullQuizText = [q.question, ...q.options, q.correctFeedback, q.wrongHint].join('\n');
+
+      for (const tok of extractCatalogTokens(fullQuizText)) {
+        if (fnNames.has(tok)) {
+          const taughtAt = firstTaughtFn.get(tok);
+          assert.ok(
+            taughtAt !== undefined && taughtAt <= i,
+            `Forward function spoiler in LESSON_QUIZZES[${i}]: "${tok}" is first taught at lesson ${taughtAt ?? 'NEVER'}`
+          );
+        } else if (allConstNames.has(tok)) {
+          const taughtAt = firstTaughtConst.get(tok);
+          assert.ok(
+            taughtAt !== undefined && taughtAt <= i,
+            `Forward constant spoiler in LESSON_QUIZZES[${i}]: "${tok}" is first taught at lesson ${taughtAt ?? 'NEVER'}`
+          );
+        }
+      }
+
+      if (i >= 1) {
+        const coreText = `${q.question} ${q.options[q.correctIndex]}`;
+        assert.ok(
+          lesson.introducedFunctions.some((fnName) => new RegExp(`\\b${fnName}\\b`).test(coreText)),
+          `LESSON_QUIZZES[${i}] is not anchored to any introducedFunction of Lesson ${i} (${lesson.introducedFunctions.join(', ')})`
+        );
+      }
+
+      if (i <= 10) {
+        for (const rx of forbiddenInEarlyQuizzes) {
+          assert.ok(
+            !rx.test(fullQuizText),
+            `Early LESSON_QUIZZES[${i}] leaks premature technical term ${rx}`
+          );
+        }
+      }
+    }
+
+    for (const game of GAME_PROJECTS) {
+      const q = game.quiz;
+      const fullQuizText = [q.question, ...q.options, q.correctFeedback, q.wrongHint].join('\n');
+      for (const tok of extractCatalogTokens(fullQuizText)) {
+        if (fnNames.has(tok)) {
+          const taughtAt = firstTaughtFn.get(tok);
+          assert.ok(
+            taughtAt !== undefined && taughtAt <= game.requiredLessonIndex,
+            `Forward function spoiler in Game ${game.order} quiz (req L${game.requiredLessonIndex}): "${tok}" is first taught at lesson ${taughtAt ?? 'NEVER'}`
+          );
+        } else if (allConstNames.has(tok)) {
+          const taughtAt = firstTaughtConst.get(tok);
+          assert.ok(
+            taughtAt !== undefined && taughtAt <= game.requiredLessonIndex,
+            `Forward constant spoiler in Game ${game.order} quiz (req L${game.requiredLessonIndex}): "${tok}" is first taught at lesson ${taughtAt ?? 'NEVER'}`
+          );
+        }
+      }
+    }
+
+    const arenaQuestions = getAllArenaQuestions();
+    for (const lesson of TUTORIAL_LESSONS) {
+      const q = arenaQuestions.find((item) => item.id === `lesson-${lesson.index}`);
+      assert.ok(q && q.module, `Missing arena entry for lesson-${lesson.index}`);
+      assert.ok(
+        lesson.relatedModules.includes(q.module),
+        `Arena quiz lesson-${lesson.index} has module "${q.module}", not in relatedModules [${lesson.relatedModules.join(', ')}]`
+      );
+    }
   });
 });
 
