@@ -1134,4 +1134,134 @@ hit = FWorldRaycast(200.0, 360.0, 1.0, 0.0, 600.0, PBE_QUERY_RECT)`,
 hit = FWorldRaycast(200.0, 360.0, 1.0, 0.0, 600.0, PBE_QUERY_RECT | PBE_QUERY_SPRITE)`,
     relatedApi: 'FWorldRaycast',
   },
+  {
+    id: 'dbg-text-outline-sdf-range',
+    title: 'FTextOutline fallisce con -5 passando uno spessore in pixel (2.0)',
+    level: 'Intermedio',
+    module: 'PBE_TEXT',
+    cSourceRef: 'pbe_text.c · TextOutline',
+    guestFree: false,
+    curated: true,
+    symptom: 'Il testo appare senza alcun contorno nero e `FTextOutline` restituisce `-5` (`PBE_ERR_INVALID_ARG`).',
+    buggyCode: `from PyBitEngine import FText, FTextOutline
+
+FText(20, 80.0, 80.0, "LIVELLO 1", "Segoe UI", 36.0, 1.0, 1.0, 1.0)
+FTextOutline(20, 2.0, 0.0, 0.0, 0.0, 1.0)  # 2.0 > 0.45 -> PBE_ERR_INVALID_ARG!`,
+    bugLineIndex: 3,
+    question: 'Perché `FTextOutline(20, 2.0, ...)` viene rifiutata da `pbe_text.c` con errore `-5`?',
+    options: [
+      'In `pbe_text.c` il parametro `width` è un offset di soglia SDF validato rigorosamente in `[0.0, 0.45]` (non pixel!): `2.0` supera il limite e ritorna `PBE_ERR_INVALID_ARG`.',
+      'Il colore nero `(0.0, 0.0, 0.0, 1.0)` non è ammesso per il contorno.',
+      'FTextOutline richiede un font con dimensione superiore a 64 pixel.',
+      'Devi chiamare `FTextOutline` prima di creare il testo con `FText`.',
+    ],
+    correctIndex: 0,
+    explanation:
+      'Lo shader SDF usa `PbeTextEffect.outline_width` come spostamento di soglia normalizzato in `[0.0, 0.45]`: un valore tra `0.10` e `0.22` produce un contorno nitido e valido!',
+    fixedCode: `from PyBitEngine import FText, FTextOutline
+
+FText(20, 80.0, 80.0, "LIVELLO 1", "Segoe UI", 36.0, 1.0, 1.0, 1.0)
+FTextOutline(20, 0.16, 0.0, 0.0, 0.0, 1.0)`,
+    relatedApi: 'FTextOutline',
+  },
+  {
+    id: 'dbg-audio-pitch-out-of-range',
+    title: 'FAudioSetPitch rifiuta 6.0 con PBE_ERR_INVALID_ARG (-5)',
+    level: 'Intermedio',
+    module: 'PBE_AUDIO',
+    cSourceRef: 'pbe_audio.c · AudioSetPitch',
+    guestFree: false,
+    curated: true,
+    symptom: 'Vuoi accelerare un effetto sonoro a 6x ma il pitch resta invariato e la funzione ritorna `-5`.',
+    buggyCode: `from PyBitEngine import FAudioLoadWav, FAudioSetPitch
+
+sfx = FAudioLoadWav("assets/beep.wav")
+rc = FAudioSetPitch(sfx, 6.0)  # Fuori da [0.0625, 4.0]!`,
+    bugLineIndex: 3,
+    question: 'Perché `FAudioSetPitch(sfx, 6.0)` restituisce `PBE_ERR_INVALID_ARG (-5)`?',
+    options: [
+      'Il pitch accetta solo valori interi `1` o `2`.',
+      'In `pbe_audio.c` il frequency ratio XAudio2 è vincolato tra `AUDIO_MIN_PITCH (0.0625)` e `AUDIO_MAX_PITCH (4.0)`: `6.0` supera il limite hardware configurato sulle SourceVoice.',
+      'FAudioSetPitch funziona solo su file MP3 in streaming e non su WAV.',
+      'Devi prima chiamare `FAudioShutdown()` per cambiare il pitch.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Tutte le `IXAudio2SourceVoice` vengono create con `MaxFrequencyRatio = AUDIO_MAX_PITCH (4.0f)` e validano `[0.0625, 4.0]` (-4/+2 ottave). Usa un valore in quell’intervallo (es. `2.0` o `3.5`).',
+    fixedCode: `from PyBitEngine import FAudioLoadWav, FAudioSetPitch
+
+sfx = FAudioLoadWav("assets/beep.wav")
+rc = FAudioSetPitch(sfx, 2.5)`,
+    relatedApi: 'FAudioSetPitch',
+  },
+  {
+    id: 'dbg-dx12-recover-wrong-thread',
+    title: 'FDx12Recover chiamato da un thread secondario fallisce con -5',
+    level: 'Avanzato',
+    module: 'PBE_DX12',
+    cSourceRef: 'pbe_dx12.c · Dx12Recover',
+    guestFree: false,
+    curated: true,
+    symptom: 'Un thread di monitoraggio in background rileva `FDx12IsDeviceLost(dx)` e chiama `FDx12Recover(dx)`, ma ottiene sempre `-5`.',
+    buggyCode: `import threading
+from PyBitEngine import FDx12IsDeviceLost, FDx12Recover
+
+def watchdog(dx):
+    if FDx12IsDeviceLost(dx):
+        FDx12Recover(dx)  # Thread sbagliato!
+
+threading.Thread(target=watchdog, args=(dx,), daemon=True).start()`,
+    bugLineIndex: 5,
+    question: 'Perché `FDx12Recover(dx)` restituisce `PBE_ERR_INVALID_ARG (-5)` quando eseguita dal thread watchdog?',
+    options: [
+      'FDx12Recover richiede di passare anche l’handle `win` come secondo argomento.',
+      'Non è possibile fare recovery dopo un device lost su Windows 11.',
+      'In `pbe_dx12.c` `Dx12Recover` verifica `GetCurrentThreadId() == d->window_thread` per ricreare in sicurezza swapchain e timer Win32 sullo stesso thread della finestra.',
+      'Bisogna chiamare `FDx12Free(dx)` prima di `FDx12Recover(dx)`.',
+    ],
+    correctIndex: 2,
+    explanation:
+      'Il thread secondario non possiede il message pump dell’`HWND`: controlla `FDx12IsDeviceLost(dx)` e invoca `FDx12Recover(dx)` direttamente nel thread principale della finestra!',
+    fixedCode: `from PyBitEngine import FDx12IsDeviceLost, FDx12Recover
+
+def check_gpu_recovery(dx):
+    if FDx12IsDeviceLost(dx):
+        FDx12Recover(dx)`,
+    relatedApi: 'FDx12Recover',
+  },
+  {
+    id: 'dbg-scene-freetag-zero',
+    title: 'FSceneFreeTag(0) non elimina nessun oggetto della scena',
+    level: 'Base',
+    module: 'PBE_COMMON',
+    cSourceRef: 'pbe_particle.c / pbe_rect.c · FreeTag',
+    guestFree: true,
+    curated: true,
+    symptom: 'Al cambio livello chiami `FSceneFreeTag(0)` sperando di ripulire tutti gli oggetti creati senza tag, ma lo schermo resta identico.',
+    buggyCode: `from PyBitEngine import FSceneBeginTag, FSceneEndTag, FSceneFreeTag, FRect
+
+FSceneBeginTag(0)
+FRect(10, 100.0, 100.0, 80.0, 80.0, 0.2, 0.8, 1.0, 1.0)
+FSceneEndTag()
+FSceneFreeTag(0)  # tag == 0 viene ignorato in C!`,
+    bugLineIndex: 5,
+    question: 'Perché `FSceneFreeTag(0)` restituisce `0` e lascia intatti tutti gli oggetti?',
+    options: [
+      'Perché `FSceneFreeTag` elimina solo gli Sprite e non i Rect.',
+      'Perché i tag validi devono essere stringhe come `"level1"`.',
+      'Perché `FSceneEndTag()` cancella già automaticamente i tag.',
+      'Perché nei moduli C (`if (!tag) return 0;`) il tag `0` è riservato agli oggetti permanenti non taggati: per liberare un livello devi usare un tag `>= 1` (o `FSceneClear(dx)` per svuotare tutto).',
+    ],
+    correctIndex: 3,
+    explanation:
+      'Il valore `0` identifica gli oggetti permanenti (come l’HUD globale) che non devono mai sparire durante i cambi livello: assegna sempre un ID intero positivo `1..65535` (es. `TAG_LEVEL_1 = 1`).',
+    fixedCode: `from PyBitEngine import FSceneBeginTag, FSceneEndTag, FSceneFreeTag, FRect
+
+TAG_LEVEL_1 = 1
+FSceneBeginTag(TAG_LEVEL_1)
+FRect(10, 100.0, 100.0, 80.0, 80.0, 0.2, 0.8, 1.0, 1.0)
+FSceneEndTag()
+FSceneFreeTag(TAG_LEVEL_1)`,
+    relatedApi: 'FSceneFreeTag',
+  },
 ];

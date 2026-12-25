@@ -1060,4 +1060,100 @@ export const BONUS_PRO_QUIZZES: ArenaQuizQuestion[] = [
     explanation:
       'Il filtro collisioni bitwise richiede la corrispondenza simmetrica `(layerA & maskB) != 0 && (layerB & maskA) != 0`, mentre `with FPackAlignedBuffer(nbytes) as buf:` garantisce il rilascio automatico della memoria allineata anche in caso di eccezione.',
   },
+  {
+    id: 'pro-c-particle-soa-defaults',
+    category: 'pro-c',
+    module: 'PBE_PARTICLE',
+    sourceLabel: 'pbe_particle.c · Layout SoA & Default Emettitore',
+    question:
+      'In `pbe_particle.c`, quanto occupa ogni particella nel blocco SoA e quali sono i default nativi di `FParticleEmitterCreate(id, x, y, 0)`?',
+    options: [
+      '76 byte/particella (128 B/emitter), default 1024 particelle, UNLIT e dt ≤ 0.25 s',
+      'Ogni particella alloca una struct separata su heap da 512 byte con materiale PBE_MATERIAL_LIT e avvio automatico immediato senza dover chiamare Start',
+      'Le particelle usano esattamente 20 byte come i Rect RGBA8 e quando max_particles vale 0 la funzione ritorna subito PBE_ERR_INVALID_ARG (-5)',
+    ],
+    correctIndex: 0, // SHORTEST
+    explanation:
+      'In `pbe_particle.c` `ParticleSoA` allinea a 16 B 16 float + 2 int32 + 1 uint16 + 2 uint8 = 76 byte/particella (`Emitter` = 128 B); `max_particles == 0` imposta il default a `1024`, il materiale nasce `UNLIT`, `emitting = 0` e `PbeParticleMotionStepDt` clampa `dt` a `0.25 s` (max `4096` spawn/frame).',
+  },
+  {
+    id: 'pro-c-text-outline-sdf-range',
+    category: 'pro-c',
+    module: 'PBE_TEXT',
+    sourceLabel: 'pbe_text.c · PbeTextEffect & Soglie SDF',
+    question:
+      'Quale intervallo accetta `pbe_text.c` per `width` di `FTextOutline` e `softness` di `FTextShadow` (e come viene allocato `PbeTextEffect`)?',
+    options: [
+      'Qualsiasi numero intero in pixel da 1 a 64, pre-allocando sempre 1 KB fisso per ogni testo creato nella scena',
+      'Esclusivamente [0.0, 0.45] in unità SDF (allocazione lazy da 32 B/slot a costo zero se non usato)',
+      'Solo i due valori discreti 0.0 o 1.0',
+    ],
+    correctIndex: 1, // MIDDLE
+    explanation:
+      'In `pbe_text.c` sia `outline_width` sia `shadow_softness` sono offset di soglia nel campo di distanza SDF rigorosamente validati in `[0.0, 0.45]` (`> 0.45` ritorna `PBE_ERR_INVALID_ARG`). L’array `PbeTextEffect` (32 byte/slot) è allocato lazy solo quando almeno un testo attiva outline o shadow.',
+  },
+  {
+    id: 'pro-c-audio-pitch-ring-bus',
+    category: 'pro-c',
+    module: 'PBE_AUDIO',
+    sourceLabel: 'pbe_audio.c · Ring Buffer Streaming, Pitch & Bus Gain',
+    question:
+      'Quali sono i limiti reali in `pbe_audio.c` per il ring-buffer di `FAudioStreamOpen`, il pitch di `FAudioSetPitch` e il volume di `FAudioBusVolume`?',
+    options: [
+      'Buffer unico da 16 MB in RAM, pitch solo [0.5, 2.0] e volume bus fisso [0.0, 1.0]',
+      'Ring buffer doppio da 4 KB e pitch illimitato fino a 100.0',
+      'Ring buffer triplo da 3×64 KiB (192 KiB/stream via Media Foundation IMFSourceReader), pitch validato in [0.0625, 4.0] (-4/+2 ottave) e volume bus in [0.0, 4.0] (fino a 400% gain)',
+    ],
+    correctIndex: 2, // LONGEST
+    explanation:
+      '`pbe_audio.c` definisce `AUDIO_STREAM_BUFFERS = 3`, `AUDIO_STREAM_CHUNK_BYTES = 65536`, `AUDIO_MIN_PITCH = 0.0625f`, `AUDIO_MAX_PITCH = 4.0f` e consente gain fino a `4.0f` sui 4 bus XAudio2 (`MASTER`, `MUSIC`, `SFX`, `UI`).',
+  },
+  {
+    id: 'pro-c-dx12-recover-thread',
+    category: 'pro-c',
+    module: 'PBE_DX12',
+    sourceLabel: 'pbe_dx12.c · Device Lost & Thread Affinity',
+    question:
+      'Cosa controlla `Dx12Recover` in `pbe_dx12.c` prima di ricostruire il device DirectX 12 dopo `DXGI_ERROR_DEVICE_REMOVED`?',
+    options: [
+      'Verifica il thread proprietario della finestra e preserva luci, ombre, bloom e tutte le scene CPU',
+      'Richiede di essere invocata esclusivamente da un worker thread secondario cancellando prima manualmente ogni singolo rettangolo, sprite, testo e luce dalla memoria RAM',
+      'Distrugge la finestra Win32 e termina il processo Python',
+    ],
+    correctIndex: 0, // MIDDLE
+    explanation:
+      'In `pbe_dx12.c` `Dx12Recover` controlla `GetCurrentThreadId() == d->window_thread` (altrimenti ritorna `PBE_ERR_INVALID_ARG`), rilascia pulitamente solo le risorse COM GPU e ricrea device/swapchain/PSO preservando tutta la scena CPU e le impostazioni grafiche.',
+  },
+  {
+    id: 'pro-c-world-raycast-hidden',
+    category: 'pro-c',
+    module: 'PBE_WORLD',
+    sourceLabel: 'pbe_world.c · Intersezione OBB & Oggetti Nascosti',
+    question:
+      'Come gestisce `pbe_world.c` gli oggetti ruotati e gli oggetti nascosti dentro `FWorldRaycast`, `FWorldQueryRect` e `FWorldQueryCircle`?',
+    options: [
+      'Usa solo AABB non ruotati e include sempre automaticamente tutti gli oggetti nascosti senza possibilità di filtrarli nelle query spaziali',
+      'Testa OBB ruotati e salta gli oggetti nascosti salvo PBE_QUERY_INCLUDE_HIDDEN (0x100)',
+      'Considera solo gli oggetti con z_index maggiore o uguale a zero ignorando completamente sia rotazione che visibilità dell’entità',
+    ],
+    correctIndex: 1, // SHORTEST
+    explanation:
+      'In `pbe_world.c` gli helper interni C di intersezione raggio/OBB ruotato testano la geometria orientata di ogni entità; gli oggetti non visibili (`!(state & 2)`) vengono saltati di default a meno di aggiungere il bit `PBE_QUERY_INCLUDE_HIDDEN (0x100)` a `type_mask`.',
+  },
+  {
+    id: 'pro-c-event-close-xinput',
+    category: 'pro-c',
+    module: 'PBE_EVENT',
+    sourceLabel: 'pbe_event.c · WM_CLOSE & Gamepad XInput',
+    question:
+      'Come si comporta `PBE_EventWindowClose` con più callback registrate tramite `FNewWindowCloseEvent`, e quanti pad/assi gestisce XInput in `pbe_event.c`?',
+    options: [
+      'Esegue solo l’ultima callback registrata e supporta un solo gamepad con 2 assi',
+      'Chiude sempre la finestra anche se le callback ritornano False e richiede XInput linkato staticamente',
+      'Esegue fino a 32 callback fuori dal lock SRWLOCK e annulla WM_CLOSE se anche UNA sola ritorna 0/False; XInput è caricato dinamicamente per 4 pad (0..3) e 6 assi (0..5: stick [-1, 1], trigger [0, 1])',
+    ],
+    correctIndex: 2, // LONGEST
+    explanation:
+      'In `pbe_event.c` `PBE_EventWindowClose` copia fino a 32 handler fuori dal lock e imposta `allow = 0` se `cbs[i]() == 0`; `EnsureXInputLocked` carica XInput dinamicamente supportando `pad` `0..3` e `axis` `0..5`.',
+  },
 ];

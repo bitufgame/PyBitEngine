@@ -2122,7 +2122,7 @@ FText(20, 140.0, 145.0, "Benvenuto in PyBitEngine v2! Scrivi sulla tastiera o pr
 FTextSetMaxWidth(20, 400.0)
 FTextSetAlign(20, PBE_TEXT_ALIGN_CENTER)
 FTextSetLineSpacing(20, 1.28)
-FTextOutline(20, 1.8, 0.04, 0.07, 0.14, 1.0)
+FTextOutline(20, 0.16, 0.04, 0.07, 0.14, 1.0)
 FTextShadow(20, 2.0, 3.0, 0.0, 0.0, 0.0, 0.65, 0.12)
 FTextClip(20, 1)
 FTextSpace(20, PBE_SPACE_HUD); FTextZ(20, 120)

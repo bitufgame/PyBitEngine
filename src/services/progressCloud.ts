@@ -27,6 +27,7 @@ import {
   AccountPerksState,
   normalizeAccountPerks,
 } from '../utils/accountPerks';
+import { isFileProtocol } from '../utils/offlineRuntime';
 
 const COLLECTION_NAME = 'userProgress';
 const UID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
@@ -57,7 +58,10 @@ function assertValidUid(uid: string): void {
 }
 
 function isBrowserOffline(): boolean {
-  return typeof navigator !== 'undefined' && navigator.onLine === false;
+  return (
+    isFileProtocol() ||
+    (typeof navigator !== 'undefined' && navigator.onLine === false)
+  );
 }
 
 function delay(ms: number): Promise<void> {
@@ -69,10 +73,19 @@ function delay(ms: number): Promise<void> {
 export function subscribeAuthState(
   callback: (user: User | null) => void
 ): () => void {
+  if (isFileProtocol()) {
+    queueMicrotask(() => callback(null));
+    return () => {};
+  }
   return onAuthStateChanged(auth, callback);
 }
 
 export async function signInWithGoogle(): Promise<User> {
+  if (isFileProtocol()) {
+    throw new Error(
+      'In modalità file HTML locale offline l’accesso Google non è necessario: tutte le funzioni della Palestra sono già sbloccate e salvate localmente nel browser.'
+    );
+  }
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   const result = await signInWithPopup(auth, provider);
@@ -80,6 +93,7 @@ export async function signInWithGoogle(): Promise<User> {
 }
 
 export async function signOutFromGoogle(): Promise<void> {
+  if (isFileProtocol()) return;
   await signOut(auth);
 }
 

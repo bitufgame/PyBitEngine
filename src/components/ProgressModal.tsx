@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { FIREBASE_AUTH_DOMAIN } from '../firebase';
+import { isFileProtocol } from '../utils/offlineRuntime';
 import {
   ProgressionState,
   exportProgressionJson,
@@ -304,7 +305,16 @@ export function ProgressModal({
               )}
             </div>
 
-            {!authReady ? (
+            {isFileProtocol() ? (
+              <div className="rounded-lg border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-500/10 p-3 text-xs leading-relaxed text-emerald-900 dark:text-emerald-200 space-y-1">
+                <div className="font-semibold">Modalità file HTML locale offline attiva</div>
+                <p>
+                  Il sito è aperto direttamente dal file HTML senza server Node.js né connessione Internet: tutti i
+                  progressi, i preferiti, le note e l’intera Palestra sono già sbloccati e salvati localmente nel browser.
+                  Usa il Backup JSON qui sotto per esportare o spostare i dati su un altro PC.
+                </p>
+              </div>
+            ) : !authReady ? (
               <p className="text-xs text-slate-600 dark:text-slate-400">Verifica connessione account in corso...</p>
             ) : cloudUser ? (
               <div className="space-y-3">

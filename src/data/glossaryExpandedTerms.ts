@@ -892,7 +892,7 @@ export const GLOSSARY_EXPANDED_TERMS: GlossaryTerm[] = [
     simpleMeaning:
       'Un **emettitore particellare** è una «fontana» in C che genera automaticamente centinaia o migliaia di mini-quad luminosi (fuoco, fumo, scintille, pioggia, neve) con velocità, cono di lancio, gravità, sfumatura di colore e rimpicciolimento progressivo — tutto senza alcun ciclo Python! Con `Start` emette in continuo; con `Burst(id, count)` spara un’esplosione istantanea.',
     technicalNote:
-      '`pbe_particle.dll` gestisce fino a migliaia di particelle in layout SoA contiguo allineato, aggiornate nativamente dal tick C di `FDx12Loop` e rispettando `FDx12SetTimeScale`, `Blend`, `Clip` e `Material`.',
+      '`pbe_particle.c` alloca `76 byte/particella` in un blocco SoA contiguo allineato a 16 byte (cap iniziale 256, `VirtualAlloc` ≥ 256 KiB; `128 byte/emitter`, default `max_particles = 1024` se passi `0`, materiale default `UNLIT`), clampa `dt ≤ 0.25 s` e limita gli spawn a max `4096`/frame per emettitore.',
     inPyBitEngine:
       'Crea con `FParticleEmitterCreate(1, x, y, 1024)`, configura con `FParticleEmitterConfig`/`Color`/`Size`/`Gravity`/`Blend(1, PBE_BLEND_ADDITIVE)` e avvia con `FParticleEmitterStart(1)` o `FParticleEmitterBurst(1, 80)`.',
     patterns: [/\bPBE_PARTICLE\b/, /\bFParticleEmitter\w+\b/, /\bemettitor[ei]\b/i],
@@ -976,7 +976,7 @@ export const GLOSSARY_EXPANDED_TERMS: GlossaryTerm[] = [
     simpleMeaning:
       '**Time Scale** è la manopola del tempo globale del motore: `1.0` è velocità normale, `0.25` è *slow-motion* cinematografico, `0.0` mette in pausa tutte le animazioni e particelle C! **Color Space** seleziona gamma lineare HDR (`PBE_COLORSPACE_LINEAR`) o sRGB, mentre **Device Recovery** ricostruisce la GPU se i driver si riavviano.',
     technicalNote:
-      '`FDx12SetTimeScale(dx, scale)` scala il `dt` interno di `PBE_DX12` per animazioni, orbite, catene e `PBE_PARTICLE`. Se `FDx12IsDeviceLost(dx)` torna `True` (TDR/driver reset), `FDx12Recover(dx)` ripristina swapchain e risorse.',
+      '`FDx12SetTimeScale(dx, scale)` accetta qualsiasi float finito `>= 0.0` scalando il `dt` interno di tutte le animazioni C e `PBE_PARTICLE`; `FDx12SetColorSpace` attiva automaticamente le light pipeline in modalità `LINEAR`. Se `FDx12IsDeviceLost(dx)` rileva `DXGI_ERROR_DEVICE_REMOVED`, `FDx12Recover(dx)` (chiamata sul thread finestra) ricostruisce D3D12 preservando tutta la scena CPU.',
     inPyBitEngine:
       'Usa `FDx12SetTimeScale(dx, 0.3)` su un colpo critico, `FDx12SetColorSpace(dx, PBE_COLORSPACE_LINEAR)` per illuminazione fisicamente accurata e `FDx12IsDeviceLost`/`FDx12Recover` per resilienza Windows.',
     patterns: [/\bFDx12SetTimeScale\b/, /\bTimeScale\b/i, /\bPBE_COLORSPACE_\w+\b/, /\bFDx12Recover\b/],
@@ -990,7 +990,7 @@ export const GLOSSARY_EXPANDED_TERMS: GlossaryTerm[] = [
     simpleMeaning:
       'I **Bus Audio** (`MASTER`, `MUSIC`, `SFX`, `UI`) sono i 4 cursori di un mixer: abbassi la musica di sottofondo senza abbassare gli effetti sonori! Lo **Streaming** (`FAudioStreamOpen`) riproduce colonne sonore lunghe dal disco senza riempire la RAM, mentre l’**Audio Spaziale 2D** regola volume e bilanciamento destra/sinistra in base alla distanza dal giocatore.',
     technicalNote:
-      '`pbe_audio.dll` gestisce submix voices XAudio2 gerarchiche (`MASTER` → `MUSIC`/`SFX`/`UI`), fade morbidi (`FAudioFadeTo` / `FAudioStreamFadeTo`), variazione di pitch su `FAudioPlayOneShotEx` e recovery automatico (`FAudioIsLost` / `FAudioRecover`) se scolleghi le cuffie.',
+      '`pbe_audio.c` gestisce 4 submix voice XAudio2 (volume `[0.0, 4.0]`), ring-buffer triplo da `3 × 64 KiB` (`192 KiB`/stream) su worker thread Media Foundation `IMFSourceReader`, pitch rigorosamente validato in `[0.0625, 4.0]`, attenuazione spaziale quadratica `(1 - d/max_dist)^2`, fade su thread QPC auto-terminante e recovery automatico (`FAudioIsLost`/`FAudioRecover`).',
     inPyBitEngine:
       'Apri colonne sonore con `FAudioStreamOpen(1, "music.mp3", loop=True, bus=PBE_AUDIO_BUS_MUSIC)`, regola il mixer con `FAudioBusVolume` e posiziona i suoni nel mondo con `FAudioSetSpatial`.',
     patterns: [/\bPBE_AUDIO_BUS_\w+\b/, /\bFAudioStream\w+\b/, /\bFAudioSetSpatial\b/, /\baudio spaziale\b/i],
@@ -1004,7 +1004,7 @@ export const GLOSSARY_EXPANDED_TERMS: GlossaryTerm[] = [
     simpleMeaning:
       'Un **Raycast** lancia un raggio invisibile (linea di vista, laser, mirino) e ti dice esattamente il primo oggetto colpito e a che distanza. Le **Spatial Query** (`QueryCircle`, `QueryRect`) trovano tutti gli oggetti dentro un’area (esplosioni, radar). **Parent-Child (`FWorldAttach`)** incolla un figlio (torretta, spada, barra vita) a un genitore così si muove e ruota insieme a lui!',
     technicalNote:
-      '`FWorldRaycast` / `FWorldRaycastAll` filtrano tramite bitmask `PBE_QUERY_RECT | PBE_QUERY_SPRITE | PBE_QUERY_TEXT | PBE_QUERY_LINE` (`PBE_QUERY_ALL = 0x0F`). `FWorldAttach` supporta `PBE_ATTACH_POS` (`1`), `PBE_ATTACH_ROT` (`2`) e `PBE_ATTACH_ALL` (`3`).',
+      'In `pbe_world.c` `WorldRaycast`/`WorldRaycastAll` normalizzano `(dx, dy)` in `double` (`hypot > 1e-12`) e testano intersezione esatta raggio-OBB ruotato escludendo gli oggetti nascosti salvo `PBE_QUERY_INCLUDE_HIDDEN (0x100)`. `FWorldAttach` usa `PBE_ATTACH_ALL (3)` se `flags=0` e blocca l’auto-parenting.',
     inPyBitEngine:
       'Usa `FWorldRaycast(ox, oy, dx, dy, 600.0, PBE_QUERY_ALL)` per linea di vista, `FWorldQueryCircle` per danni ad area e `FWorldAttach`/`FWorldDetach` per equipaggiamenti e torrette.',
     patterns: [/\bFWorldRaycast\w*\b/, /\bFWorldQuery\w+\b/, /\bFWorldAttach\b/, /\braycast\b/i],
@@ -1018,7 +1018,7 @@ export const GLOSSARY_EXPANDED_TERMS: GlossaryTerm[] = [
     simpleMeaning:
       'PyBitEngine gestisce nativamente fino a 4 **Gamepad Xbox/XInput** (pulsanti, grilletti, stick analogici e vibrazione `Rumble`), **Raw Mouse** (spostamento grezzo del sensore senza accelerazione per telecamere FPS), **Char Event** (caratteri Unicode già composti con accenti per caselle di testo), **Drop File** (trascinare file sulla finestra) e **Window Close** (intercettare la X per chiedere «Vuoi salvare?»).',
     technicalNote:
-      'In `FNewWindowCloseEvent(win, cb)`, restituire `False` dalla callback annulla la chiusura della finestra! Abbina `FWindowLockCursor(win, True)` a `FNewRawMouseEvent` per visuali 3D/FPS.',
+      'In `pbe_event.c` XInput viene caricato dinamicamente per 4 pad (`0..3`, 6 assi `0..5`, rumble `[0, 1]` → `WORD 0..65535`); `EventRawMouseAdd` registra `RAWINPUTDEVICE` HID Mouse; `EventDropFileAdd` abilita `DragAcceptFiles` via `shell32.dll`; in `PBE_EventWindowClose` (fino a 32 handler) restituire `False` (`0`) annulla `WM_CLOSE`.',
     inPyBitEngine:
       'Registra `FNewGamepadButtonEvent`, `FNewGamepadAxisEvent`, `FGamepadRumble`, `FNewCharEvent`, `FNewDropFileEvent`, `FNewRawMouseEvent` e `FNewWindowCloseEvent`.',
     patterns: [/\bXInput\b/i, /\bFNewGamepad\w+\b/, /\bFNewCharEvent\b/, /\bFNewRawMouseEvent\b/, /\bFNewWindowCloseEvent\b/],
@@ -1032,7 +1032,7 @@ export const GLOSSARY_EXPANDED_TERMS: GlossaryTerm[] = [
     simpleMeaning:
       'I **Scene Tag** ti permettono di etichettare con un numero tutti gli oggetti creati durante un livello (`FSceneBeginTag(1)` … `FSceneEndTag()`) e poi cancellarli tutti in una sola riga al cambio livello (`FSceneFreeTag(1)`), senza tracciare centinaia di ID! **Video Player** riproduce `.mp4` hardware su uno sprite, mentre **`AlignedBuffer`** libera automaticamente la memoria SIMD quando esce da `with`.',
     technicalNote:
-      '`FSceneClear(dx, trim=True)` azzera l’intera scena multi-modulo e libera VRAM/RAM; `FEngineMemoryReport(dx)` restituisce il report unificato di tutti i moduli; `FMediaVideoLoad` usa Windows Media Foundation e `FMediaAnimLoad` decodifica anche APNG/WebP animati.',
+      '`FSceneFreeTag(tag)` ignora `tag == 0` (riservato agli oggetti permanenti); `FMediaVideoLoad` carica dinamicamente `mfplat.dll` e `mfreadwrite.dll` decodificando MP4/H.264 in RGBA via `IMFSourceReader`; `FPackAlignedBuffer` passa automaticamente a `VirtualAlloc` da `256 KiB` (`PBE_PACK_VM_THRESHOLD`) restituendo subito le pagine a Windows.',
     inPyBitEngine:
       'Usa `FSceneBeginTag(LVL_1)` / `FSceneFreeTag(LVL_1)` per transizioni istantanee tra livelli, `FMediaVideoLoad` + `FMediaVideoSprite` per cutscene e `with FPackAlignedBuffer(65536) as buf:` per buffer SIMD sicuri.',
     patterns: [/\bFSceneBeginTag\b/, /\bFSceneFreeTag\b/, /\bFSceneClear\b/, /\bFMediaVideo\w+\b/, /\bAlignedBuffer\b/],

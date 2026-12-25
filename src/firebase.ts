@@ -8,6 +8,9 @@ import {
   initializeFirestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
+import { isFileProtocol } from './utils/offlineRuntime';
+
+export const IS_FILE_PROTOCOL = isFileProtocol();
 
 const app = initializeApp(firebaseConfig);
 
@@ -100,6 +103,9 @@ export function handleFirestoreError(
 }
 
 async function testConnection(): Promise<void> {
+  if (IS_FILE_PROTOCOL) {
+    return;
+  }
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return;
   }

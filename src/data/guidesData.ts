@@ -622,7 +622,7 @@ FRectOnAnimDone(50, lambda eid, kind: print("Done:", eid, kind))
 FText(51, 96.0, 100.0, "Dialogo multilinea ritagliato dentro il pannello UI!", "Segoe UI", 22.0, 1.0, 1.0, 1.0)
 FTextSetMaxWidth(51, 388.0)
 FTextSetAlign(51, PBE_TEXT_ALIGN_CENTER)
-FTextOutline(51, 1.5, 0.04, 0.06, 0.12, 1.0)
+FTextOutline(51, 0.16, 0.04, 0.06, 0.12, 1.0)
 FTextShadow(51, 2.0, 3.0, 0.0, 0.0, 0.0, 0.65, 0.10)
 FTextClip(51, 1)`,
     tips: [
@@ -631,6 +631,7 @@ FTextClip(51, 1)`,
     ],
     warnings: [
       'Gli slot validi per `FDx12ClipRect` vanno da `1` a `255` (`PBE_CLIP_RECT_MAX = 256`): lo slot `0` significa sempre «nessun clip».',
+      'In `pbe_text.c` il parametro `width` di `FTextOutline` e `softness` di `FTextShadow` sono in unità di soglia SDF `[0.0, 0.45]`, non in pixel: valori `> 0.45` ritornano `PBE_ERR_INVALID_ARG (-5)`.',
       '`FTextSetAlign` richiede `FTextSetMaxWidth(id, width > 0)` per sapere rispetto a quale larghezza centrare o allineare a destra.',
     ],
     limits: [
@@ -1226,23 +1227,44 @@ export const ENGINE_LIMITS: EngineLimitRow[] = [
   {
     subsystem: 'PBE_PARTICLE · Emettitori SoA',
     limitName: 'PBE_PARTICLE_LIMIT_EMITTERS / PARTICLES',
-    exactValue: 'Limiti configurabili a runtime · 0 = fino alla RAM',
+    exactValue: '76 B/particella · 128 B/emitter · dt ≤ 0.25 s · max 4096 spawn/frame',
     practicalMeaning:
-      'Simula particelle in layout SoA contiguo dentro `FDx12Loop`, con supporto nativo a Blend Mode, Clip Rect, TimeScale e Scene Tags.',
+      'Layout SoA contiguo allineato a 16 B in `pbe_particle.c` (cap iniziale 256, `VirtualAlloc` ≥ 256 KiB; `max_particles=0` usa default 1024; materiale default `UNLIT`). Limiti configurabili via `FParticleSetLimit` (`0` = fino alla RAM).',
   },
   {
     subsystem: 'PBE_DX12 · Clip Rect (Scissor)',
     limitName: 'PBE_CLIP_RECT_MAX',
     exactValue: '256 slot (0 = nessun ritaglio, 1..255 attivi)',
     practicalMeaning:
-      'Consente fino a 255 aree di ritaglio hardware indipendenti per scrollbox, chat, inventari e minimappe su tutti i moduli grafici.',
+      'Consente fino a 255 aree di ritaglio hardware `D3D12_RECT` in pixel viewport per scrollbox, chat, inventari e minimappe su tutti i moduli grafici.',
   },
   {
     subsystem: 'PBE_AUDIO · Mixer Bus & Streaming',
-    limitName: 'PBE_AUDIO_BUS_MASTER / MUSIC / SFX / UI',
-    exactValue: '4 submix bus · streaming disco + pitch + spaziale 2D',
+    limitName: 'PBE_AUDIO_BUS_* · STREAM · PITCH',
+    exactValue: '4 bus (vol 0..4.0) · ring 3×64 KiB · pitch [0.0625, 4.0]',
     practicalMeaning:
-      'Separa i volumi di gioco in 4 bus gerarchici XAudio2, permette streaming di tracce lunghe senza riempire la RAM e ripristina la periferica con FAudioRecover.',
+      '4 submix bus XAudio2 (`MASTER/MUSIC/SFX/UI`) con gain fino a 4.0; streaming su disco in ring-buffer triplo da 192 KiB via Media Foundation `IMFSourceReader`; pitch da -4 a +2 ottave; attenuazione spaziale 2D `(1 - d/max_dist)^2`.',
+  },
+  {
+    subsystem: 'PBE_TEXT · Effetti SDF & Font Custom',
+    limitName: 'PbeTextEffect · outline_width / shadow_softness',
+    exactValue: '32 B lazy/slot · range SDF [0.0, 0.45] · DirectWrite .ttf/.otf',
+    practicalMeaning:
+      '`FTextOutline` e `FTextShadow` validano rigorosamente `width` e `softness` in `[0.0, 0.45]` (soglia SDF, non pixel). `FTextLoadFont` usa `IDWriteFactory_CreateFontFileReference` senza installare il font in Windows.',
+  },
+  {
+    subsystem: 'PBE_WORLD · Raycast, Query & Attach',
+    limitName: 'WorldRaycast / QueryRect / QueryCircle',
+    exactValue: 'OBB ruotati · hypot(dx,dy) > 1e-12 · PBE_QUERY_INCLUDE_HIDDEN (0x100)',
+    practicalMeaning:
+      'Intersezione esatta contro OBB ruotati su tutte le famiglie; salta gli oggetti nascosti di default salvo il bit `0x100`. `FWorldAttach` usa `PBE_ATTACH_ALL (3)` se passi `flags=0` e blocca l’auto-parenting.',
+  },
+  {
+    subsystem: 'PBE_EVENT · Gamepad XInput & WM_CLOSE',
+    limitName: 'XInput 0..3 · 6 assi · 32 handler per slot',
+    exactValue: '4 pad (0..3) · assi 0..5 · max 32 callback WM_CLOSE / CHAR / RAW',
+    practicalMeaning:
+      'Caricamento dinamico XInput (`0..3` stick in `[-1, 1]`, `4..5` trigger in `[0, 1]`, rumble `[0, 1]` → `WORD 0..65535`). In `FNewWindowCloseEvent` basta che UNA delle callback ritorni `False` (`0`) per annullare `WM_CLOSE`.',
   },
 ];
 
@@ -1335,6 +1357,18 @@ export const COMMON_PITFALLS: PitfallItem[] = [
     title: 'Creare un emettitore `PBE_PARTICLE` senza chiamare `Start` o `Burst`',
     wrong: 'FParticleEmitterCreate(1, 640, 360, 512); FParticleEmitterConfig(1, rate=120.0)',
     right: 'FParticleEmitterCreate(1, 640, 360, 512); FParticleEmitterConfig(1, rate=120.0); FParticleEmitterStart(1)',
-    why: 'Un emettitore appena creato nasce in pausa: devi chiamare `FParticleEmitterStart(id)` per avviare il flusso continuo oppure `FParticleEmitterBurst(id, count)` per emettere un’esplosione istantanea.',
+    why: 'Un emettitore appena creato nasce in pausa (`emitting = 0` in `pbe_particle.c`): devi chiamare `FParticleEmitterStart(id)` per avviare il flusso continuo oppure `FParticleEmitterBurst(id, count)` per emettere un’esplosione istantanea.',
+  },
+  {
+    title: 'Passare pixel (> 0.45) a `FTextOutline` invece di unità SDF `[0.0, 0.45]`',
+    wrong: 'FTextOutline(20, 2.0, 0.0, 0.0, 0.0, 1.0)  # Ritorna PBE_ERR_INVALID_ARG (-5)!',
+    right: 'FTextOutline(20, 0.16, 0.0, 0.0, 0.0, 1.0)  # Unità soglia SDF in [0.0, 0.45]',
+    why: 'In `pbe_text.c` sia `width` di `TextOutline` sia `softness` di `TextShadow` sono offset di soglia nel campo di distanza SDF rigorosamente validati in `[0.0, 0.45]`: passare valori in pixel come `1.5` o `2.0` fa fallire la chiamata con `-5`.',
+  },
+  {
+    title: 'Chiamare `FDx12Recover(dx)` da un thread secondario invece del thread finestra',
+    wrong: 'threading.Thread(target=lambda: FDx12Recover(dx)).start()  # Ritorna -5!',
+    right: 'if FDx12IsDeviceLost(dx): FDx12Recover(dx)  # sul thread principale della finestra',
+    why: 'In `pbe_dx12.c` `Dx12Recover` verifica `GetCurrentThreadId() == d->window_thread` prima di ricostruire swapchain e risorse D3D12 (preservando tutte le scene CPU): invocarla da un altro thread fallisce subito con `PBE_ERR_INVALID_ARG`.',
   },
 ];

@@ -523,10 +523,11 @@ export const OFFICIAL_EXAMPLES_PART_3: OfficialExampleGuide[] = [
     ],
     "fixesAndCaveats": [
       "Usa sempre slot 1..255 in FDx12ClipRect: lo slot 0 significa «nessun ritaglio».",
-      "Chiama sempre FTextSetMaxWidth(id, width > 0) prima di FTextSetAlign(id, PBE_TEXT_ALIGN_CENTER / RIGHT)."
+      "Chiama sempre FTextSetMaxWidth(id, width > 0) prima di FTextSetAlign(id, PBE_TEXT_ALIGN_CENTER / RIGHT).",
+      "In pbe_text.c il parametro width di FTextOutline e softness di FTextShadow sono in unità SDF [0.0, 0.45] (non pixel): valori oltre 0.45 ritornano PBE_ERR_INVALID_ARG (-5)."
     ],
     "graphicsTips": [
-      "Abbinare un leggero FTextOutline (1.5 px scuro) e FTextShadow (dx=2, dy=3) mantiene leggibili i testi HUD sopra sfondi sia chiari sia scuri."
+      "Abbinare un leggero FTextOutline (0.16 in unità SDF, range valido 0.0–0.45) e FTextShadow (dx=2, dy=3, softness=0.12) mantiene leggibili i testi HUD sopra sfondi sia chiari sia scuri."
     ],
     "optimizations": [
       "Calcola il layout una volta sola all’avvio o su WINDOW_RESIZE usando FTextMeasure invece di ricalcolarlo a ogni frame.",

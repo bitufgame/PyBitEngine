@@ -91,7 +91,7 @@ describe('Per-function Quiz Engine, Dynamic Answer Shuffling & Tiered Technical 
   });
 
   it('prevents guessing by answer length across ALL quiz banks (Palestra, Tutorial, Games, and 9,455 API quiz cases)', () => {
-    assert.equal(BONUS_PRO_QUIZZES.length, 60);
+    assert.equal(BONUS_PRO_QUIZZES.length, 66);
     const bonusStats = measureLengthRankDistribution(BONUS_PRO_QUIZZES);
     assert.ok(
       bonusStats.longest / bonusStats.total <= 0.40 &&

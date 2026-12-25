@@ -20,10 +20,10 @@ import type { PbeCatalog } from '../types/catalog';
 const catalog = catalogJson as unknown as PbeCatalog;
 
 describe('Account-only learning perks (Palestra Quiz, Bookmarks, Study Notes, Mastery)', () => {
-  it('provides 60 C-verified Pro quizzes, 21 lesson quizzes (81 base), and 1,891 per-function quizzes (1,972 total) with balanced correctIndex', () => {
-    assert.equal(BONUS_PRO_QUIZZES.length, 60);
-    assert.equal(getAllArenaQuestions().length, 81);
-    assert.equal(getAllArenaQuestions(catalog.functions).length, 1972);
+  it('provides 66 C-verified Pro quizzes, 21 lesson quizzes (87 base), and 1,891 per-function quizzes (1,978 total) with balanced correctIndex', () => {
+    assert.equal(BONUS_PRO_QUIZZES.length, 66);
+    assert.equal(getAllArenaQuestions().length, 87);
+    assert.equal(getAllArenaQuestions(catalog.functions).length, 1978);
 
     const dist = [0, 0, 0];
     for (const q of BONUS_PRO_QUIZZES) {

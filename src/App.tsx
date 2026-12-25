@@ -38,6 +38,12 @@ import {
   updateStudyNote,
 } from './utils/accountPerks';
 import {
+  OFFLINE_LOCAL_UID,
+  OFFLINE_LOCAL_USER,
+  isFileProtocol,
+  safePushHash,
+} from './utils/offlineRuntime';
+import {
   CloudOfflineError,
   loadCloudProgress,
   saveCloudProgress,
@@ -131,8 +137,11 @@ export default function App() {
   const [searchInitialQuery, setSearchInitialQuery] = useState<string>('');
   const [progressModalOpen, setProgressModalOpen] = useState<boolean>(false);
 
+  const isOfflineFileMode = isFileProtocol();
   const [theme, setTheme] = useState<ThemeMode>(() => loadStoredTheme());
-  const [accountPerks, setAccountPerks] = useState<AccountPerksState>(EMPTY_ACCOUNT_PERKS);
+  const [accountPerks, setAccountPerks] = useState<AccountPerksState>(() =>
+    isOfflineFileMode ? loadLocalAccountPerks(OFFLINE_LOCAL_UID) : EMPTY_ACCOUNT_PERKS
+  );
 
   // Firebase Auth & Firestore Cloud Sync state
   const [authReady, setAuthReady] = useState<boolean>(false);
@@ -170,15 +179,24 @@ export default function App() {
     saveProgression(progression);
   }, [progression]);
 
-  // Persist signed-in user's Account Perks locally per UID
+  // Persist signed-in (or local offline HTML) user's Account Perks locally per UID
   useEffect(() => {
-    if (cloudUser?.uid) {
-      saveLocalAccountPerks(cloudUser.uid, accountPerks);
+    const uid = cloudUser?.uid ?? (isOfflineFileMode ? OFFLINE_LOCAL_UID : null);
+    if (uid) {
+      saveLocalAccountPerks(uid, accountPerks);
     }
-  }, [cloudUser, accountPerks]);
+  }, [cloudUser, isOfflineFileMode, accountPerks]);
 
   // Listen to Firebase Auth state and perform initial lossless cloud merge on sign-in
   useEffect(() => {
+    if (isOfflineFileMode) {
+      setAuthReady(true);
+      setCloudUser(null);
+      setAccountPerks(loadLocalAccountPerks(OFFLINE_LOCAL_UID));
+      setSyncState('idle');
+      setSyncError(null);
+      return;
+    }
     let active = true;
     const unsubscribe = subscribeAuthState((user) => {
       if (!active) return;
@@ -414,7 +432,7 @@ export default function App() {
       if (window.location.hash === '' && targetHash === '#home') {
         return;
       }
-      window.history.pushState(null, '', targetHash);
+      safePushHash(targetHash);
     }
   }, [
     routeHydrated,
@@ -541,17 +559,17 @@ export default function App() {
   };
 
   const handleToggleBookmark = (apiName: string) => {
-    if (!cloudUser) return;
+    if (!cloudUser && !isOfflineFileMode) return;
     setAccountPerks((prev) => toggleApiBookmark(prev, apiName));
   };
 
   const handleUpdateNote = (noteKey: string, text: string) => {
-    if (!cloudUser) return;
+    if (!cloudUser && !isOfflineFileMode) return;
     setAccountPerks((prev) => updateStudyNote(prev, noteKey, text));
   };
 
   const handleRecordQuizSession = (correctCount: number, totalCount: number) => {
-    if (!cloudUser) return;
+    if (!cloudUser && !isOfflineFileMode) return;
     setAccountPerks((prev) => recordQuizSession(prev, correctCount, totalCount));
   };
 
@@ -724,7 +742,8 @@ export default function App() {
 
   const progressMetrics = getOverallProgressMetrics(progression);
 
-  const isCloudSignedIn = Boolean(cloudUser);
+  const isCloudSignedIn = Boolean(cloudUser) || isOfflineFileMode;
+  const effectivePalestraUser = cloudUser ?? (isOfflineFileMode ? OFFLINE_LOCAL_USER : null);
 
   return (
     <div className="pbe-page-canvas min-h-screen flex flex-col text-slate-900 dark:text-[#e6edf6]">
@@ -927,7 +946,7 @@ export default function App() {
         {activeView === 'perks' && (
           <AccountPerksView
             isCloudSignedIn={isCloudSignedIn}
-            cloudUser={cloudUser}
+            cloudUser={effectivePalestraUser}
             progression={progression}
             perks={accountPerks}
             allFunctions={catalog.functions}

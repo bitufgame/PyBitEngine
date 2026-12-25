@@ -72,8 +72,8 @@ describe('Interactive Engine Lab, Error Doctor, Exhaustive Debug Challenges & 11
     assert.match(formatBytesItalian(2 * 1024 * 1024), /2\.00 MB/);
   });
 
-  it('validates all 34 curated + 1,891 primary API Debug Challenges (1,925 total) AND ALL exhaustive multi-case Debug Challenges for EVERY API', () => {
-    assert.equal(DEBUG_CHALLENGES.length, 34);
+  it('validates all 38 curated + 1,891 primary API Debug Challenges (1,929 total) AND ALL exhaustive multi-case Debug Challenges for EVERY API', () => {
+    assert.equal(DEBUG_CHALLENGES.length, 38);
     const guestFree = DEBUG_CHALLENGES.filter((c) => c.guestFree);
     assert.ok(guestFree.length >= 4, 'Must provide at least 4 guest-free debug challenges');
 
@@ -96,10 +96,10 @@ describe('Interactive Engine Lab, Error Doctor, Exhaustive Debug Challenges & 11
       `Curated debug answers should be well balanced across A/B/C/D, got ${JSON.stringify(answerDist)}`
     );
 
-    // Primary bank: 34 curated + 1,891 API = 1,925
+    // Primary bank: 38 curated + 1,891 API = 1,929
     const allDebug = buildAllDebugChallenges(catalog.functions);
-    assert.equal(allDebug.length, 34 + catalog.functions.length);
-    assert.equal(allDebug.length, 1925);
+    assert.equal(allDebug.length, 38 + catalog.functions.length);
+    assert.equal(allDebug.length, 1929);
 
     const seenPrimaryIds = new Set<string>();
     for (const ch of allDebug) {
